@@ -29,7 +29,7 @@ export function MatrizRegua({ pode }: { pode: boolean }) {
   return (
     <div className="space-y-4" key={versao}>
       <p className="text-sm text-muted-foreground">
-        Preço inicial = menor valor entre Custo × (1 + % sobre custo) e FIPE × % teto. A faixa usa as participações atuais do veículo. O % de redução fica registrado, mas ainda não entra no cálculo até a regra ser definida.
+        Preço inicial = menor valor entre Custo × (1 + % sobre custo) e FIPE × % teto. A faixa usa as participações atuais do veículo. O % de redução fica registrado para o fluxo de Revalidação e não entra no preço inicial.
       </p>
       <div className="rounded-md border border-border overflow-x-auto">
         <Table>

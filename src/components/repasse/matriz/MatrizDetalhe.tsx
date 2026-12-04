@@ -41,7 +41,7 @@ export function MatrizDetalhe({ v, onClose }: { v: VeiculoComMatriz | null; onCl
               <p>Custo {moeda(v.custo_total)} × (1 + {m.regra?.perc_custo ?? "?"}%) = {moeda(m.preco_calculado)}</p>
               <p>FIPE {moeda(v.fipe)} × {m.regra?.teto_fipe ?? "?"}% = {moeda(m.teto)}</p>
               <p className="font-semibold">Preço inicial sugerido: {moeda(m.preco_sugerido)}</p>
-              {m.regra?.reducao != null && <p className="text-xs text-muted-foreground">% redução configurado: {m.regra.reducao}% (não aplicado — regra a validar)</p>}
+              {m.regra?.reducao != null && <p className="text-xs text-muted-foreground">% redução configurado: {m.regra.reducao}% (usado no fluxo de Revalidação, não no preço inicial)</p>}
               {[...m.pendencias_preco, ...m.alertas].map((p) => <p key={p} className="text-xs text-destructive">{p}</p>)}
             </div>
             <div className="space-y-1">
