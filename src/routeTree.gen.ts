@@ -19,6 +19,7 @@ import { Route as AuthenticatedDocumentosRouteImport } from './routes/_authentic
 import { Route as AuthenticatedEstoqueMatrizRouteImport } from './routes/_authenticated._estoque-matriz'
 import { Route as AuthenticatedGestaoRouteImport } from './routes/_authenticated._gestao'
 import { Route as AuthenticatedPreparacaoAnunciosRouteImport } from './routes/_authenticated._preparacao-anuncios'
+import { Route as AuthenticatedRepasseRouteImport } from './routes/_authenticated._repasse'
 import { Route as AuthenticatedRotinaRouteImport } from './routes/_authenticated._rotina'
 import { Route as AuthenticatedToyotaRouteImport } from './routes/_authenticated._toyota'
 import { Route as AuthenticatedDocumentosDocumentosRouteImport } from './routes/_authenticated._documentos.documentos'
@@ -49,6 +50,11 @@ import { Route as AuthenticatedPreparacaoAnunciosPreparacaoAnunciosConfiguracoes
 import { Route as AuthenticatedPreparacaoAnunciosPreparacaoAnunciosDashboardRouteImport } from './routes/_authenticated._preparacao-anuncios.preparacao-anuncios.dashboard'
 import { Route as AuthenticatedPreparacaoAnunciosPreparacaoAnunciosImportarRouteImport } from './routes/_authenticated._preparacao-anuncios.preparacao-anuncios.importar'
 import { Route as AuthenticatedPreparacaoAnunciosPreparacaoAnunciosInativosRouteImport } from './routes/_authenticated._preparacao-anuncios.preparacao-anuncios.inativos'
+import { Route as AuthenticatedRepasseRepasseIndexRouteImport } from './routes/_authenticated._repasse.repasse.index'
+import { Route as AuthenticatedRepasseRepasseAAnunciarRouteImport } from './routes/_authenticated._repasse.repasse.a-anunciar'
+import { Route as AuthenticatedRepasseRepasseConfiguracoesRouteImport } from './routes/_authenticated._repasse.repasse.configuracoes'
+import { Route as AuthenticatedRepasseRepasseImportarRouteImport } from './routes/_authenticated._repasse.repasse.importar'
+import { Route as AuthenticatedRepasseRepasseInconsistenciasRouteImport } from './routes/_authenticated._repasse.repasse.inconsistencias'
 import { Route as AuthenticatedRotinaRotinaIndexRouteImport } from './routes/_authenticated._rotina.rotina.index'
 import { Route as AuthenticatedRotinaRotinaSetorIdRouteImport } from './routes/_authenticated._rotina.rotina.$setorId'
 import { Route as AuthenticatedRotinaRotinaConfiguracoesRouteImport } from './routes/_authenticated._rotina.rotina.configuracoes'
@@ -117,6 +123,10 @@ const AuthenticatedPreparacaoAnunciosRoute =
     id: '/_preparacao-anuncios',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedRepasseRoute = AuthenticatedRepasseRouteImport.update({
+  id: '/_repasse',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedRotinaRoute = AuthenticatedRotinaRouteImport.update({
   id: '/_rotina',
   getParentRoute: () => AuthenticatedRoute,
@@ -295,6 +305,36 @@ const AuthenticatedPreparacaoAnunciosPreparacaoAnunciosInativosRoute =
     path: '/preparacao-anuncios/inativos',
     getParentRoute: () => AuthenticatedPreparacaoAnunciosRoute,
   } as any)
+const AuthenticatedRepasseRepasseIndexRoute =
+  AuthenticatedRepasseRepasseIndexRouteImport.update({
+    id: '/repasse/',
+    path: '/repasse/',
+    getParentRoute: () => AuthenticatedRepasseRoute,
+  } as any)
+const AuthenticatedRepasseRepasseAAnunciarRoute =
+  AuthenticatedRepasseRepasseAAnunciarRouteImport.update({
+    id: '/repasse/a-anunciar',
+    path: '/repasse/a-anunciar',
+    getParentRoute: () => AuthenticatedRepasseRoute,
+  } as any)
+const AuthenticatedRepasseRepasseConfiguracoesRoute =
+  AuthenticatedRepasseRepasseConfiguracoesRouteImport.update({
+    id: '/repasse/configuracoes',
+    path: '/repasse/configuracoes',
+    getParentRoute: () => AuthenticatedRepasseRoute,
+  } as any)
+const AuthenticatedRepasseRepasseImportarRoute =
+  AuthenticatedRepasseRepasseImportarRouteImport.update({
+    id: '/repasse/importar',
+    path: '/repasse/importar',
+    getParentRoute: () => AuthenticatedRepasseRoute,
+  } as any)
+const AuthenticatedRepasseRepasseInconsistenciasRoute =
+  AuthenticatedRepasseRepasseInconsistenciasRouteImport.update({
+    id: '/repasse/inconsistencias',
+    path: '/repasse/inconsistencias',
+    getParentRoute: () => AuthenticatedRepasseRoute,
+  } as any)
 const AuthenticatedRotinaRotinaIndexRoute =
   AuthenticatedRotinaRotinaIndexRouteImport.update({
     id: '/rotina/',
@@ -450,6 +490,10 @@ export interface FileRoutesByFullPath {
   '/preparacao-anuncios/dashboard': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosDashboardRoute
   '/preparacao-anuncios/importar': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosImportarRoute
   '/preparacao-anuncios/inativos': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosInativosRoute
+  '/repasse/a-anunciar': typeof AuthenticatedRepasseRepasseAAnunciarRoute
+  '/repasse/configuracoes': typeof AuthenticatedRepasseRepasseConfiguracoesRoute
+  '/repasse/importar': typeof AuthenticatedRepasseRepasseImportarRoute
+  '/repasse/inconsistencias': typeof AuthenticatedRepasseRepasseInconsistenciasRoute
   '/rotina/$setorId': typeof AuthenticatedRotinaRotinaSetorIdRoute
   '/rotina/configuracoes': typeof AuthenticatedRotinaRotinaConfiguracoesRoute
   '/toyota/configuracoes': typeof AuthenticatedToyotaToyotaConfiguracoesRoute
@@ -469,6 +513,7 @@ export interface FileRoutesByFullPath {
   '/compras/': typeof AuthenticatedComprasComprasIndexRoute
   '/estoque-matriz/': typeof AuthenticatedEstoqueMatrizEstoqueMatrizIndexRoute
   '/preparacao-anuncios/': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosIndexRoute
+  '/repasse/': typeof AuthenticatedRepasseRepasseIndexRoute
   '/rotina/': typeof AuthenticatedRotinaRotinaIndexRoute
   '/rotina/atividade/$id': typeof AuthenticatedRotinaRotinaAtividadeIdRoute
   '/rotina/tarefa/$id': typeof AuthenticatedRotinaRotinaTarefaIdRoute
@@ -505,6 +550,10 @@ export interface FileRoutesByTo {
   '/preparacao-anuncios/dashboard': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosDashboardRoute
   '/preparacao-anuncios/importar': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosImportarRoute
   '/preparacao-anuncios/inativos': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosInativosRoute
+  '/repasse/a-anunciar': typeof AuthenticatedRepasseRepasseAAnunciarRoute
+  '/repasse/configuracoes': typeof AuthenticatedRepasseRepasseConfiguracoesRoute
+  '/repasse/importar': typeof AuthenticatedRepasseRepasseImportarRoute
+  '/repasse/inconsistencias': typeof AuthenticatedRepasseRepasseInconsistenciasRoute
   '/rotina/$setorId': typeof AuthenticatedRotinaRotinaSetorIdRoute
   '/rotina/configuracoes': typeof AuthenticatedRotinaRotinaConfiguracoesRoute
   '/toyota/configuracoes': typeof AuthenticatedToyotaToyotaConfiguracoesRoute
@@ -524,6 +573,7 @@ export interface FileRoutesByTo {
   '/compras': typeof AuthenticatedComprasComprasIndexRoute
   '/estoque-matriz': typeof AuthenticatedEstoqueMatrizEstoqueMatrizIndexRoute
   '/preparacao-anuncios': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosIndexRoute
+  '/repasse': typeof AuthenticatedRepasseRepasseIndexRoute
   '/rotina': typeof AuthenticatedRotinaRotinaIndexRoute
   '/rotina/atividade/$id': typeof AuthenticatedRotinaRotinaAtividadeIdRoute
   '/rotina/tarefa/$id': typeof AuthenticatedRotinaRotinaTarefaIdRoute
@@ -541,6 +591,7 @@ export interface FileRoutesById {
   '/_authenticated/_estoque-matriz': typeof AuthenticatedEstoqueMatrizRouteWithChildren
   '/_authenticated/_gestao': typeof AuthenticatedGestaoRouteWithChildren
   '/_authenticated/_preparacao-anuncios': typeof AuthenticatedPreparacaoAnunciosRouteWithChildren
+  '/_authenticated/_repasse': typeof AuthenticatedRepasseRouteWithChildren
   '/_authenticated/_rotina': typeof AuthenticatedRotinaRouteWithChildren
   '/_authenticated/_toyota': typeof AuthenticatedToyotaRouteWithChildren
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -569,6 +620,10 @@ export interface FileRoutesById {
   '/_authenticated/_preparacao-anuncios/preparacao-anuncios/dashboard': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosDashboardRoute
   '/_authenticated/_preparacao-anuncios/preparacao-anuncios/importar': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosImportarRoute
   '/_authenticated/_preparacao-anuncios/preparacao-anuncios/inativos': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosInativosRoute
+  '/_authenticated/_repasse/repasse/a-anunciar': typeof AuthenticatedRepasseRepasseAAnunciarRoute
+  '/_authenticated/_repasse/repasse/configuracoes': typeof AuthenticatedRepasseRepasseConfiguracoesRoute
+  '/_authenticated/_repasse/repasse/importar': typeof AuthenticatedRepasseRepasseImportarRoute
+  '/_authenticated/_repasse/repasse/inconsistencias': typeof AuthenticatedRepasseRepasseInconsistenciasRoute
   '/_authenticated/_rotina/rotina/$setorId': typeof AuthenticatedRotinaRotinaSetorIdRoute
   '/_authenticated/_rotina/rotina/configuracoes': typeof AuthenticatedRotinaRotinaConfiguracoesRoute
   '/_authenticated/_toyota/toyota/configuracoes': typeof AuthenticatedToyotaToyotaConfiguracoesRoute
@@ -588,6 +643,7 @@ export interface FileRoutesById {
   '/_authenticated/_compras/compras/': typeof AuthenticatedComprasComprasIndexRoute
   '/_authenticated/_estoque-matriz/estoque-matriz/': typeof AuthenticatedEstoqueMatrizEstoqueMatrizIndexRoute
   '/_authenticated/_preparacao-anuncios/preparacao-anuncios/': typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosIndexRoute
+  '/_authenticated/_repasse/repasse/': typeof AuthenticatedRepasseRepasseIndexRoute
   '/_authenticated/_rotina/rotina/': typeof AuthenticatedRotinaRotinaIndexRoute
   '/_authenticated/_rotina/rotina/atividade/$id': typeof AuthenticatedRotinaRotinaAtividadeIdRoute
   '/_authenticated/_rotina/rotina/tarefa/$id': typeof AuthenticatedRotinaRotinaTarefaIdRoute
@@ -626,6 +682,10 @@ export interface FileRouteTypes {
     | '/preparacao-anuncios/dashboard'
     | '/preparacao-anuncios/importar'
     | '/preparacao-anuncios/inativos'
+    | '/repasse/a-anunciar'
+    | '/repasse/configuracoes'
+    | '/repasse/importar'
+    | '/repasse/inconsistencias'
     | '/rotina/$setorId'
     | '/rotina/configuracoes'
     | '/toyota/configuracoes'
@@ -645,6 +705,7 @@ export interface FileRouteTypes {
     | '/compras/'
     | '/estoque-matriz/'
     | '/preparacao-anuncios/'
+    | '/repasse/'
     | '/rotina/'
     | '/rotina/atividade/$id'
     | '/rotina/tarefa/$id'
@@ -681,6 +742,10 @@ export interface FileRouteTypes {
     | '/preparacao-anuncios/dashboard'
     | '/preparacao-anuncios/importar'
     | '/preparacao-anuncios/inativos'
+    | '/repasse/a-anunciar'
+    | '/repasse/configuracoes'
+    | '/repasse/importar'
+    | '/repasse/inconsistencias'
     | '/rotina/$setorId'
     | '/rotina/configuracoes'
     | '/toyota/configuracoes'
@@ -700,6 +765,7 @@ export interface FileRouteTypes {
     | '/compras'
     | '/estoque-matriz'
     | '/preparacao-anuncios'
+    | '/repasse'
     | '/rotina'
     | '/rotina/atividade/$id'
     | '/rotina/tarefa/$id'
@@ -716,6 +782,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_estoque-matriz'
     | '/_authenticated/_gestao'
     | '/_authenticated/_preparacao-anuncios'
+    | '/_authenticated/_repasse'
     | '/_authenticated/_rotina'
     | '/_authenticated/_toyota'
     | '/_authenticated/'
@@ -744,6 +811,10 @@ export interface FileRouteTypes {
     | '/_authenticated/_preparacao-anuncios/preparacao-anuncios/dashboard'
     | '/_authenticated/_preparacao-anuncios/preparacao-anuncios/importar'
     | '/_authenticated/_preparacao-anuncios/preparacao-anuncios/inativos'
+    | '/_authenticated/_repasse/repasse/a-anunciar'
+    | '/_authenticated/_repasse/repasse/configuracoes'
+    | '/_authenticated/_repasse/repasse/importar'
+    | '/_authenticated/_repasse/repasse/inconsistencias'
     | '/_authenticated/_rotina/rotina/$setorId'
     | '/_authenticated/_rotina/rotina/configuracoes'
     | '/_authenticated/_toyota/toyota/configuracoes'
@@ -763,6 +834,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_compras/compras/'
     | '/_authenticated/_estoque-matriz/estoque-matriz/'
     | '/_authenticated/_preparacao-anuncios/preparacao-anuncios/'
+    | '/_authenticated/_repasse/repasse/'
     | '/_authenticated/_rotina/rotina/'
     | '/_authenticated/_rotina/rotina/atividade/$id'
     | '/_authenticated/_rotina/rotina/tarefa/$id'
@@ -853,6 +925,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedPreparacaoAnunciosRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/_repasse': {
+      id: '/_authenticated/_repasse'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRepasseRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/_rotina': {
@@ -1064,6 +1143,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/preparacao-anuncios/inativos'
       preLoaderRoute: typeof AuthenticatedPreparacaoAnunciosPreparacaoAnunciosInativosRouteImport
       parentRoute: typeof AuthenticatedPreparacaoAnunciosRoute
+    }
+    '/_authenticated/_repasse/repasse/': {
+      id: '/_authenticated/_repasse/repasse/'
+      path: '/repasse'
+      fullPath: '/repasse/'
+      preLoaderRoute: typeof AuthenticatedRepasseRepasseIndexRouteImport
+      parentRoute: typeof AuthenticatedRepasseRoute
+    }
+    '/_authenticated/_repasse/repasse/a-anunciar': {
+      id: '/_authenticated/_repasse/repasse/a-anunciar'
+      path: '/repasse/a-anunciar'
+      fullPath: '/repasse/a-anunciar'
+      preLoaderRoute: typeof AuthenticatedRepasseRepasseAAnunciarRouteImport
+      parentRoute: typeof AuthenticatedRepasseRoute
+    }
+    '/_authenticated/_repasse/repasse/configuracoes': {
+      id: '/_authenticated/_repasse/repasse/configuracoes'
+      path: '/repasse/configuracoes'
+      fullPath: '/repasse/configuracoes'
+      preLoaderRoute: typeof AuthenticatedRepasseRepasseConfiguracoesRouteImport
+      parentRoute: typeof AuthenticatedRepasseRoute
+    }
+    '/_authenticated/_repasse/repasse/importar': {
+      id: '/_authenticated/_repasse/repasse/importar'
+      path: '/repasse/importar'
+      fullPath: '/repasse/importar'
+      preLoaderRoute: typeof AuthenticatedRepasseRepasseImportarRouteImport
+      parentRoute: typeof AuthenticatedRepasseRoute
+    }
+    '/_authenticated/_repasse/repasse/inconsistencias': {
+      id: '/_authenticated/_repasse/repasse/inconsistencias'
+      path: '/repasse/inconsistencias'
+      fullPath: '/repasse/inconsistencias'
+      preLoaderRoute: typeof AuthenticatedRepasseRepasseInconsistenciasRouteImport
+      parentRoute: typeof AuthenticatedRepasseRoute
     }
     '/_authenticated/_rotina/rotina/': {
       id: '/_authenticated/_rotina/rotina/'
@@ -1341,6 +1455,29 @@ const AuthenticatedPreparacaoAnunciosRouteWithChildren =
     AuthenticatedPreparacaoAnunciosRouteChildren,
   )
 
+interface AuthenticatedRepasseRouteChildren {
+  AuthenticatedRepasseRepasseAAnunciarRoute: typeof AuthenticatedRepasseRepasseAAnunciarRoute
+  AuthenticatedRepasseRepasseConfiguracoesRoute: typeof AuthenticatedRepasseRepasseConfiguracoesRoute
+  AuthenticatedRepasseRepasseImportarRoute: typeof AuthenticatedRepasseRepasseImportarRoute
+  AuthenticatedRepasseRepasseInconsistenciasRoute: typeof AuthenticatedRepasseRepasseInconsistenciasRoute
+  AuthenticatedRepasseRepasseIndexRoute: typeof AuthenticatedRepasseRepasseIndexRoute
+}
+
+const AuthenticatedRepasseRouteChildren: AuthenticatedRepasseRouteChildren = {
+  AuthenticatedRepasseRepasseAAnunciarRoute:
+    AuthenticatedRepasseRepasseAAnunciarRoute,
+  AuthenticatedRepasseRepasseConfiguracoesRoute:
+    AuthenticatedRepasseRepasseConfiguracoesRoute,
+  AuthenticatedRepasseRepasseImportarRoute:
+    AuthenticatedRepasseRepasseImportarRoute,
+  AuthenticatedRepasseRepasseInconsistenciasRoute:
+    AuthenticatedRepasseRepasseInconsistenciasRoute,
+  AuthenticatedRepasseRepasseIndexRoute: AuthenticatedRepasseRepasseIndexRoute,
+}
+
+const AuthenticatedRepasseRouteWithChildren =
+  AuthenticatedRepasseRoute._addFileChildren(AuthenticatedRepasseRouteChildren)
+
 interface AuthenticatedRotinaRouteChildren {
   AuthenticatedRotinaRotinaSetorIdRoute: typeof AuthenticatedRotinaRotinaSetorIdRoute
   AuthenticatedRotinaRotinaConfiguracoesRoute: typeof AuthenticatedRotinaRotinaConfiguracoesRoute
@@ -1418,6 +1555,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedEstoqueMatrizRoute: typeof AuthenticatedEstoqueMatrizRouteWithChildren
   AuthenticatedGestaoRoute: typeof AuthenticatedGestaoRouteWithChildren
   AuthenticatedPreparacaoAnunciosRoute: typeof AuthenticatedPreparacaoAnunciosRouteWithChildren
+  AuthenticatedRepasseRoute: typeof AuthenticatedRepasseRouteWithChildren
   AuthenticatedRotinaRoute: typeof AuthenticatedRotinaRouteWithChildren
   AuthenticatedToyotaRoute: typeof AuthenticatedToyotaRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -1431,6 +1569,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedGestaoRoute: AuthenticatedGestaoRouteWithChildren,
   AuthenticatedPreparacaoAnunciosRoute:
     AuthenticatedPreparacaoAnunciosRouteWithChildren,
+  AuthenticatedRepasseRoute: AuthenticatedRepasseRouteWithChildren,
   AuthenticatedRotinaRoute: AuthenticatedRotinaRouteWithChildren,
   AuthenticatedToyotaRoute: AuthenticatedToyotaRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,

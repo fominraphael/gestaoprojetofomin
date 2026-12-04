@@ -28,6 +28,8 @@ import {
   History,
   Megaphone,
   Camera,
+  Repeat,
+  AlertTriangle,
   type LucideIcon,
 } from "lucide-react";
 
@@ -264,6 +266,23 @@ export const MODULES: ModuleDef[] = [
       { to: "/preparacao-anuncios/inativos", label: "Inativos", icon: EyeOff },
       { to: "/preparacao-anuncios/importar", label: "Importação", icon: Upload },
       { to: "/preparacao-anuncios/configuracoes", label: "Configurações", icon: Settings },
+    ],
+  },
+  {
+    id: "gestao-repasse",
+    label: "Gestão de Estoque REPASSE",
+    description: "Status, classificação, aprovação de preço e fila de anúncio dos veículos REPASSE.",
+    icon: Repeat,
+    href: "/repasse",
+    requiredModule: "gestao-repasse",
+    gradient: "from-sky-500/15 to-cyan-700/15",
+    iconBg: "from-sky-500 to-cyan-700",
+    navItems: [
+      { to: "/repasse", label: "Estoque REPASSE", icon: Package },
+      { to: "/repasse/a-anunciar", label: "À anunciar", icon: Megaphone },
+      { to: "/repasse/importar", label: "Importar bases", icon: Upload },
+      { to: "/repasse/inconsistencias", label: "Inconsistências", icon: AlertTriangle },
+      { to: "/repasse/configuracoes", label: "Configurações", icon: Settings },
     ],
   },
 ];
