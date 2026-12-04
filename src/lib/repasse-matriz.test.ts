@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CONFIG_PADRAO, calcularMatriz, classeDaNota, faixaKm, faixaParticipacao, montarIndices, pontuar, type RegraRegua,
+  CONFIG_PADRAO, calcularMatriz, diferencasSugeridas, classeDaNota, faixaKm, faixaParticipacao, montarIndices, pontuar, type RegraRegua,
 } from "./repasse-matriz";
 
 const todas = { vendas_lances: true, historico_aa: true, historico_fipe: true };
@@ -17,6 +17,28 @@ describe("matriz de repasse", () => {
   it("arredonda média de lances para cima (3,3 → acima de 3 = 30)", () => {
     expect(pontuar(Math.ceil(3.3), CONFIG_PADRAO.lances)).toBe(30);
     expect(pontuar(Math.ceil(2.3), CONFIG_PADRAO.lances)).toBe(22.5);
+    expect(pontuar(1, CONFIG_PADRAO.lances)).toBe(7.5);
+    expect(pontuar(0, CONFIG_PADRAO.lances)).toBeNull();
+  });
+  it("participações: 1 = 30, até 3 = 22,5, até 5 = 15, acima de 5 = 7,5", () => {
+    expect(pontuar(1, CONFIG_PADRAO.participacoes)).toBe(30);
+    expect(pontuar(1.2, CONFIG_PADRAO.participacoes)).toBe(22.5);
+    expect(pontuar(3, CONFIG_PADRAO.participacoes)).toBe(22.5);
+    expect(pontuar(5, CONFIG_PADRAO.participacoes)).toBe(15);
+    expect(pontuar(5.1, CONFIG_PADRAO.participacoes)).toBe(7.5);
+  });
+  it("vendas e %FIPE: acima de 20 / acima de 80 são estritos", () => {
+    expect(pontuar(20, CONFIG_PADRAO.vendas)).toBe(12.5);
+    expect(pontuar(21, CONFIG_PADRAO.vendas)).toBe(15);
+    expect(pontuar(5, CONFIG_PADRAO.vendas)).toBe(5);
+    expect(pontuar(80, CONFIG_PADRAO.fipe)).toBe(20);
+    expect(pontuar(80.1, CONFIG_PADRAO.fipe)).toBe(25);
+    expect(pontuar(64, CONFIG_PADRAO.fipe)).toBe(5);
+  });
+  it("aplicar sugeridas sobre configuração vazia cria os 4 indicadores", () => {
+    const vazia = { ...CONFIG_PADRAO, lances: [], participacoes: [], vendas: [], fipe: [] };
+    expect(diferencasSugeridas(vazia).every((d) => d.status === "criar")).toBe(true);
+    expect(diferencasSugeridas(CONFIG_PADRAO).every((d) => d.status === "igual")).toBe(true);
   });
   it("faixas de 15 mil km sem lacuna", () => {
     expect(faixaKm(15000)).toBe(0);

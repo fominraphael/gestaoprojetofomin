@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MAXIMOS, type ConfigMatriz, type FaixaPontos } from "@/lib/repasse-matriz";
 import { salvarConfigMatriz } from "@/lib/repasse-matriz-dados";
+import { MatrizPrevia } from "./MatrizPrevia";
+import { MatrizSugeridas } from "./MatrizSugeridas";
 import { configMatrizQuery, useMatriz } from "./useMatriz";
 
 type ChaveInd = "lances" | "participacoes" | "vendas" | "fipe";
@@ -25,7 +27,7 @@ function Faixas({ faixas, onChange, pode }: { faixas: FaixaPontos[]; onChange: (
   const set = (i: number, p: Partial<FaixaPontos>) => onChange(faixas.map((f, j) => (j === i ? { ...f, ...p } : f)));
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 text-xs text-muted-foreground"><span>A partir de (≥)</span><span>Até antes de (&lt;)</span><span>Pontos</span><span /></div>
+      <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 text-xs text-muted-foreground"><span>Acima de (&gt;)</span><span>Até (≤)</span><span>Pontos</span><span /></div>
       {faixas.map((f, i) => (
         <div key={`${i}-${f.pontos}`} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2">
           <Input aria-label="Mínimo" placeholder="sem limite" defaultValue={f.min ?? ""} disabled={!pode} onBlur={(e) => set(i, { min: num(e.target.value) })} />
@@ -42,19 +44,26 @@ function Faixas({ faixas, onChange, pode }: { faixas: FaixaPontos[]; onChange: (
 export function MatrizConfig({ pode }: { pode: boolean }) {
   const qc = useQueryClient();
   const { data } = useQuery(configMatrizQuery);
-  const { lista } = useMatriz();
+  const { lista, calcular } = useMatriz();
   const [cfg, setCfg] = useState<ConfigMatriz | null>(null);
   const [versao, setVersao] = useState(0);
   useEffect(() => { if (data) setCfg(data); }, [data]);
   const colunasEstoque = [...new Set(lista.flatMap((v) => Object.keys(v.dados_estoque ?? {})))].sort();
   const m = useMutation({
-    mutationFn: () => salvarConfigMatriz(cfg as ConfigMatriz),
-    onSuccess: () => { toast.success("Configuração salva"); qc.invalidateQueries({ queryKey: ["repasse", "matriz", "config"] }); },
+    mutationFn: (c: ConfigMatriz) => salvarConfigMatriz(c),
+    onSuccess: (_r, c) => { setCfg(c); setVersao((n) => n + 1); toast.success("Configuração salva"); qc.invalidateQueries({ queryKey: ["repasse", "matriz", "config"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
-  if (!cfg) return null;
+  if (!cfg || !data) return null;
   return (
     <div className="space-y-4" key={versao}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground max-w-2xl">
+          Convenção das faixas: “Acima de X” é estritamente maior que X; o valor exato do limite fica na faixa de baixo. A média de lances é arredondada para cima antes de pontuar. Valor fora de todas as faixas (ex.: 0 lances) ou sem histórico fica como “Pendente de dados”, sem pontuação automática.
+        </p>
+        <MatrizSugeridas cfg={cfg} pode={pode} aplicando={m.isPending} onAplicar={(c) => m.mutate(c)} />
+      </div>
+      <MatrizPrevia rascunho={cfg} salva={data} calcular={calcular} />
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-base">Pontos pendentes de decisão</CardTitle>
           <CardDescription>Enquanto não definidos, os veículos ficam como “Pendente de dados”.</CardDescription></CardHeader>
@@ -82,7 +91,7 @@ export function MatrizConfig({ pode }: { pode: boolean }) {
       <p className="text-xs text-muted-foreground">Classes fixas: A ≥ 80 · B ≥ 70 e &lt; 80 · C ≥ 55 e &lt; 70 · D &lt; 55.</p>
       {pode && (
         <div className="flex gap-2">
-          <Button onClick={() => m.mutate()} disabled={m.isPending}>{m.isPending ? "Salvando…" : "Salvar configuração"}</Button>
+          <Button onClick={() => m.mutate(cfg)} disabled={m.isPending}>{m.isPending ? "Salvando…" : "Salvar configuração"}</Button>
           <Button variant="outline" onClick={() => { if (data) setCfg(data); setVersao((n) => n + 1); }}>Cancelar</Button>
         </div>
       )}

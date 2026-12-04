@@ -9,7 +9,10 @@ export const BASES_MATRIZ: { id: TipoBaseMatriz; label: string; colunas: string 
   { id: "historico_fipe", label: "Histórico de vendas com FIPE", colunas: "Código FIPE, Ano Modelo, Km, %FIPE" },
 ];
 
-/** Faixa de pontuação: min inclusivo, max exclusivo; null = sem limite. */
+/**
+ * Faixa de pontuação: valor > min (exclusivo) e valor <= max (inclusivo); null = sem limite.
+ * Convenção explícita: "Acima de X" = estritamente maior que X; o valor exato do limite fica na faixa de baixo.
+ */
 export interface FaixaPontos { min: number | null; max: number | null; pontos: number }
 export type Estatistica = "media" | "mediana";
 export interface ConfigMatriz {
@@ -22,16 +25,19 @@ export interface ConfigMatriz {
   /** Coluna da planilha de estoque com as participações atuais do veículo: pendente (null). */
   campo_participacoes: string | null;
 }
+export type ChaveIndicador = "lances" | "participacoes" | "vendas" | "fipe";
+export const CHAVES_INDICADOR: ChaveIndicador[] = ["lances", "participacoes", "vendas", "fipe"];
 
-// Valores da especificação; fronteiras tornadas contínuas (editáveis na tela de configuração).
-export const CONFIG_PADRAO: ConfigMatriz = {
+/** Regras sugeridas pela área comercial (documento "Regras Editáveis da Matriz de Repasse"). */
+export const REGRAS_SUGERIDAS: Record<ChaveIndicador, FaixaPontos[]> = {
+  // Média de lances arredondada para cima antes de pontuar (2,3 → 3).
   lances: [
-    { min: 4, max: null, pontos: 30 }, { min: 3, max: 4, pontos: 22.5 },
-    { min: 2, max: 3, pontos: 15 }, { min: 1, max: 2, pontos: 7.5 },
+    { min: 3, max: null, pontos: 30 }, { min: 2, max: 3, pontos: 22.5 },
+    { min: 1, max: 2, pontos: 15 }, { min: 0, max: 1, pontos: 7.5 },
   ],
   participacoes: [
-    { min: null, max: 1.0000001, pontos: 30 }, { min: 1.0000001, max: 3.0000001, pontos: 22.5 },
-    { min: 3.0000001, max: 5.0000001, pontos: 15 }, { min: 5.0000001, max: null, pontos: 7.5 },
+    { min: null, max: 1, pontos: 30 }, { min: 1, max: 3, pontos: 22.5 },
+    { min: 3, max: 5, pontos: 15 }, { min: 5, max: null, pontos: 7.5 },
   ],
   vendas: [
     { min: 20, max: null, pontos: 15 }, { min: 15, max: 20, pontos: 12.5 }, { min: 10, max: 15, pontos: 10 },
@@ -41,9 +47,27 @@ export const CONFIG_PADRAO: ConfigMatriz = {
     { min: 80, max: null, pontos: 25 }, { min: 75, max: 80, pontos: 20 }, { min: 70, max: 75, pontos: 15 },
     { min: 65, max: 70, pontos: 10 }, { min: null, max: 65, pontos: 5 },
   ],
-  estatistica_fipe: null,
-  campo_participacoes: null,
 };
+
+export const CONFIG_PADRAO: ConfigMatriz = { ...REGRAS_SUGERIDAS, estatistica_fipe: null, campo_participacoes: null };
+
+export function descreverFaixa(f: FaixaPontos): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  if (f.min == null && f.max == null) return "Qualquer valor";
+  if (f.min == null) return `Até ${n(f.max as number)}`;
+  if (f.max == null) return `Acima de ${n(f.min)}`;
+  return `Acima de ${n(f.min)} até ${n(f.max)}`;
+}
+
+export interface DiferencaIndicador { chave: ChaveIndicador; status: "criar" | "alterar" | "igual"; antes: FaixaPontos[]; depois: FaixaPontos[] }
+const igual = (a: FaixaPontos[], b: FaixaPontos[]) => JSON.stringify(a) === JSON.stringify(b);
+export function diferencasSugeridas(atual: ConfigMatriz): DiferencaIndicador[] {
+  return CHAVES_INDICADOR.map((chave) => {
+    const antes = atual[chave] ?? [];
+    const depois = REGRAS_SUGERIDAS[chave];
+    return { chave, antes, depois, status: antes.length === 0 ? "criar" : igual(antes, depois) ? "igual" : "alterar" };
+  });
+}
 
 export const MAXIMOS = { lances: 30, participacoes: 30, vendas: 15, fipe: 25 } as const;
 
@@ -97,7 +121,7 @@ export function normalizarPercentual(v: number | null): number | null {
 
 export function pontuar(valor: number | null, faixas: readonly FaixaPontos[]): number | null {
   if (valor == null || !Number.isFinite(valor)) return null;
-  const f = faixas.find((x) => (x.min == null || valor >= x.min) && (x.max == null || valor < x.max));
+  const f = faixas.find((x) => (x.min == null || valor > x.min) && (x.max == null || valor <= x.max));
   return f ? f.pontos : null;
 }
 
