@@ -2383,6 +2383,132 @@ export type Database = {
           },
         ]
       }
+      repasse_matriz_bases: {
+        Row: {
+          dados: NonNullable<Json>
+          id: string
+          importacao_id: string | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          dados: NonNullable<Json>
+          id?: string
+          importacao_id?: string | null
+          tipo: string
+        }
+        Update: {
+          dados?: NonNullable<Json>
+          id?: string
+          importacao_id?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repasse_matriz_bases_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "repasse_matriz_importacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repasse_matriz_config: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          configuracao: NonNullable<Json>
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          configuracao: NonNullable<Json>
+          id?: number
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          configuracao?: NonNullable<Json>
+          id?: number
+        }
+        Relationships: []
+      }
+      repasse_matriz_importacoes: {
+        Row: {
+          colunas: string[]
+          erros: NonNullable<Json>
+          id: string
+          importado_em: string
+          nome_arquivo: string | null
+          registros: number
+          tipo: string
+          usuario_id: string | null
+          usuario_nome: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          colunas?: string[]
+          erros?: NonNullable<Json>
+          id?: string
+          importado_em?: string
+          nome_arquivo?: string | null
+          registros?: number
+          tipo: string
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Update: {
+          colunas?: string[]
+          erros?: NonNullable<Json>
+          id?: string
+          importado_em?: string
+          nome_arquivo?: string | null
+          registros?: number
+          tipo?: string
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Relationships: []
+      }
+      repasse_matriz_regua: {
+        Row: {
+          acoes: string[]
+          atualizado_em: string
+          atualizado_por: string | null
+          classe: string
+          faixa: string
+          id: string
+          perc_custo: number | null
+          reducao: number | null
+          teto_fipe: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          acoes?: string[]
+          atualizado_em?: string
+          atualizado_por?: string | null
+          classe: string
+          faixa: string
+          id?: string
+          perc_custo?: number | null
+          reducao?: number | null
+          teto_fipe?: number | null
+        }
+        Update: {
+          acoes?: string[]
+          atualizado_em?: string
+          atualizado_por?: string | null
+          classe?: string
+          faixa?: string
+          id?: string
+          perc_custo?: number | null
+          reducao?: number | null
+          teto_fipe?: number | null
+        }
+        Relationships: []
+      }
       repasse_perfis: {
         Row: {
           atualizado_em: string
@@ -4108,6 +4234,16 @@ export type Database = {
       }
       repasse_marcar_anunciado: {
         Args: { _veiculo_id: string }
+        Returns: string
+      }
+      repasse_matriz_importar: {
+        Args: {
+          _arquivo: string
+          _colunas: string[]
+          _erros: Json
+          _linhas: Json
+          _tipo: string
+        }
         Returns: string
       }
       repasse_nivel: { Args: Record<PropertyKey, never>; Returns: number }

@@ -55,6 +55,7 @@ import { Route as AuthenticatedRepasseRepasseAAnunciarRouteImport } from './rout
 import { Route as AuthenticatedRepasseRepasseConfiguracoesRouteImport } from './routes/_authenticated._repasse.repasse.configuracoes'
 import { Route as AuthenticatedRepasseRepasseImportarRouteImport } from './routes/_authenticated._repasse.repasse.importar'
 import { Route as AuthenticatedRepasseRepasseInconsistenciasRouteImport } from './routes/_authenticated._repasse.repasse.inconsistencias'
+import { Route as AuthenticatedRepasseRepasseMatrizRouteImport } from './routes/_authenticated._repasse.repasse.matriz'
 import { Route as AuthenticatedRotinaRotinaIndexRouteImport } from './routes/_authenticated._rotina.rotina.index'
 import { Route as AuthenticatedRotinaRotinaSetorIdRouteImport } from './routes/_authenticated._rotina.rotina.$setorId'
 import { Route as AuthenticatedRotinaRotinaConfiguracoesRouteImport } from './routes/_authenticated._rotina.rotina.configuracoes'
@@ -335,6 +336,12 @@ const AuthenticatedRepasseRepasseInconsistenciasRoute =
     path: '/repasse/inconsistencias',
     getParentRoute: () => AuthenticatedRepasseRoute,
   } as any)
+const AuthenticatedRepasseRepasseMatrizRoute =
+  AuthenticatedRepasseRepasseMatrizRouteImport.update({
+    id: '/repasse/matriz',
+    path: '/repasse/matriz',
+    getParentRoute: () => AuthenticatedRepasseRoute,
+  } as any)
 const AuthenticatedRotinaRotinaIndexRoute =
   AuthenticatedRotinaRotinaIndexRouteImport.update({
     id: '/rotina/',
@@ -494,6 +501,7 @@ export interface FileRoutesByFullPath {
   '/repasse/configuracoes': typeof AuthenticatedRepasseRepasseConfiguracoesRoute
   '/repasse/importar': typeof AuthenticatedRepasseRepasseImportarRoute
   '/repasse/inconsistencias': typeof AuthenticatedRepasseRepasseInconsistenciasRoute
+  '/repasse/matriz': typeof AuthenticatedRepasseRepasseMatrizRoute
   '/rotina/$setorId': typeof AuthenticatedRotinaRotinaSetorIdRoute
   '/rotina/configuracoes': typeof AuthenticatedRotinaRotinaConfiguracoesRoute
   '/toyota/configuracoes': typeof AuthenticatedToyotaToyotaConfiguracoesRoute
@@ -554,6 +562,7 @@ export interface FileRoutesByTo {
   '/repasse/configuracoes': typeof AuthenticatedRepasseRepasseConfiguracoesRoute
   '/repasse/importar': typeof AuthenticatedRepasseRepasseImportarRoute
   '/repasse/inconsistencias': typeof AuthenticatedRepasseRepasseInconsistenciasRoute
+  '/repasse/matriz': typeof AuthenticatedRepasseRepasseMatrizRoute
   '/rotina/$setorId': typeof AuthenticatedRotinaRotinaSetorIdRoute
   '/rotina/configuracoes': typeof AuthenticatedRotinaRotinaConfiguracoesRoute
   '/toyota/configuracoes': typeof AuthenticatedToyotaToyotaConfiguracoesRoute
@@ -624,6 +633,7 @@ export interface FileRoutesById {
   '/_authenticated/_repasse/repasse/configuracoes': typeof AuthenticatedRepasseRepasseConfiguracoesRoute
   '/_authenticated/_repasse/repasse/importar': typeof AuthenticatedRepasseRepasseImportarRoute
   '/_authenticated/_repasse/repasse/inconsistencias': typeof AuthenticatedRepasseRepasseInconsistenciasRoute
+  '/_authenticated/_repasse/repasse/matriz': typeof AuthenticatedRepasseRepasseMatrizRoute
   '/_authenticated/_rotina/rotina/$setorId': typeof AuthenticatedRotinaRotinaSetorIdRoute
   '/_authenticated/_rotina/rotina/configuracoes': typeof AuthenticatedRotinaRotinaConfiguracoesRoute
   '/_authenticated/_toyota/toyota/configuracoes': typeof AuthenticatedToyotaToyotaConfiguracoesRoute
@@ -686,6 +696,7 @@ export interface FileRouteTypes {
     | '/repasse/configuracoes'
     | '/repasse/importar'
     | '/repasse/inconsistencias'
+    | '/repasse/matriz'
     | '/rotina/$setorId'
     | '/rotina/configuracoes'
     | '/toyota/configuracoes'
@@ -746,6 +757,7 @@ export interface FileRouteTypes {
     | '/repasse/configuracoes'
     | '/repasse/importar'
     | '/repasse/inconsistencias'
+    | '/repasse/matriz'
     | '/rotina/$setorId'
     | '/rotina/configuracoes'
     | '/toyota/configuracoes'
@@ -815,6 +827,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_repasse/repasse/configuracoes'
     | '/_authenticated/_repasse/repasse/importar'
     | '/_authenticated/_repasse/repasse/inconsistencias'
+    | '/_authenticated/_repasse/repasse/matriz'
     | '/_authenticated/_rotina/rotina/$setorId'
     | '/_authenticated/_rotina/rotina/configuracoes'
     | '/_authenticated/_toyota/toyota/configuracoes'
@@ -1179,6 +1192,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRepasseRepasseInconsistenciasRouteImport
       parentRoute: typeof AuthenticatedRepasseRoute
     }
+    '/_authenticated/_repasse/repasse/matriz': {
+      id: '/_authenticated/_repasse/repasse/matriz'
+      path: '/repasse/matriz'
+      fullPath: '/repasse/matriz'
+      preLoaderRoute: typeof AuthenticatedRepasseRepasseMatrizRouteImport
+      parentRoute: typeof AuthenticatedRepasseRoute
+    }
     '/_authenticated/_rotina/rotina/': {
       id: '/_authenticated/_rotina/rotina/'
       path: '/rotina'
@@ -1460,6 +1480,7 @@ interface AuthenticatedRepasseRouteChildren {
   AuthenticatedRepasseRepasseConfiguracoesRoute: typeof AuthenticatedRepasseRepasseConfiguracoesRoute
   AuthenticatedRepasseRepasseImportarRoute: typeof AuthenticatedRepasseRepasseImportarRoute
   AuthenticatedRepasseRepasseInconsistenciasRoute: typeof AuthenticatedRepasseRepasseInconsistenciasRoute
+  AuthenticatedRepasseRepasseMatrizRoute: typeof AuthenticatedRepasseRepasseMatrizRoute
   AuthenticatedRepasseRepasseIndexRoute: typeof AuthenticatedRepasseRepasseIndexRoute
 }
 
@@ -1472,6 +1493,8 @@ const AuthenticatedRepasseRouteChildren: AuthenticatedRepasseRouteChildren = {
     AuthenticatedRepasseRepasseImportarRoute,
   AuthenticatedRepasseRepasseInconsistenciasRoute:
     AuthenticatedRepasseRepasseInconsistenciasRoute,
+  AuthenticatedRepasseRepasseMatrizRoute:
+    AuthenticatedRepasseRepasseMatrizRoute,
   AuthenticatedRepasseRepasseIndexRoute: AuthenticatedRepasseRepasseIndexRoute,
 }
 

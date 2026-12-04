@@ -9,6 +9,7 @@ import {
   Car,
   Settings,
   Upload,
+  Grid3x3,
   ShieldCheck,
   ListChecks,
   GitBranch,
@@ -280,6 +281,7 @@ export const MODULES: ModuleDef[] = [
     navItems: [
       { to: "/repasse", label: "Estoque REPASSE", icon: Package },
       { to: "/repasse/a-anunciar", label: "À anunciar", icon: Megaphone },
+      { to: "/repasse/matriz", label: "Matriz e Régua", icon: Grid3x3 },
       { to: "/repasse/importar", label: "Importar bases", icon: Upload },
       { to: "/repasse/inconsistencias", label: "Inconsistências", icon: AlertTriangle },
       { to: "/repasse/configuracoes", label: "Configurações", icon: Settings },
