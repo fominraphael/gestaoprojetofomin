@@ -15,6 +15,7 @@ import { ConfigColunas, useColunas } from "./ConfigColunas";
 import { DetalheVeiculo } from "./DetalheVeiculo";
 import { FiltrosBarra } from "./FiltrosBarra";
 import { IndicadoresRepasse } from "./IndicadoresRepasse";
+import { PrecoInline } from "./PrecoInline";
 
 const POR_PAGINA = 50;
 export const veiculosQuery = { queryKey: ["repasse", "veiculos"], queryFn: getVeiculosRepasse };
@@ -99,6 +100,9 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
                   const c = colunaPorKey(k);
                   if (!c) return null;
                   const bruto = c.valor(v);
+                  if (k === "preco_sugerido_atual" && modo === "estoque" && nivel >= 3 && v.preco_sugerido_atual != null) {
+                    return <TableCell key={k}><PrecoInline v={v} /></TableCell>;
+                  }
                   return <TableCell key={k} className={cn("whitespace-nowrap", c.direita && "text-right")}>{c.render ? c.render(v) : bruto == null || bruto === "" ? "—" : String(bruto)}</TableCell>;
                 })}
               </TableRow>
