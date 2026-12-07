@@ -7,13 +7,19 @@ const todas = { vendas_lances: true, historico_aa: true, historico_fipe: true };
 const cfg = { ...CONFIG_PADRAO, estatistica_fipe: "media" as const, campo_participacoes: "Participações" };
 const idx = montarIndices({
   vendas_lances: [{ modelo: "ONIX LT", vendas: 22, lances: 3.3 }],
-  historico_aa: [{ modelo: "ONIX LT", qtd: 1 }],
-  historico_fipe: [{ codigo: "0040011", ano: 2022, km: 20000, perc: 82 }],
-});
+  historico_aa: [{ modelo: "ONIX LT", qtd: 1, data: "2026-12-01T10:00:00" }],
+  historico_fipe: [{ codigo: "0040011", ano: 2022, km: 20000, perc: 82, data: "2026-12-01T10:00:00" }],
+}, "2026-12-07T08:00:00");
 const regua: RegraRegua[] = [{ classe: "A", faixa: "0-5", perc_custo: 5, teto_fipe: 85, reducao: null, acoes: [] }];
 const veic = { modelo: "Onix  LT", codigo_fipe: "004001-1", ano_modelo: "2021/2022", km: 25000, custo_total: 50000, fipe: 60000, dados_estoque: { "Participações": 3 } };
 
 describe("matriz de repasse", () => {
+  it("Vendidos Base e % FIPE consideram só vendas dos últimos 45 dias", () => {
+    const i = montarIndices({ vendas_lances: [], historico_fipe: [], historico_aa: [
+      { modelo: "X", qtd: 2, data: "2026-11-01T00:00:00" }, { modelo: "X", qtd: 9, data: "2026-10-01T00:00:00" },
+    ] }, "2026-12-07T08:00:00");
+    expect(i.participacoesModelo.get("X")).toEqual({ media: 2, n: 1 });
+  });
   it("arredonda média de lances para cima (3,3 → acima de 3 = 30)", () => {
     expect(pontuar(Math.ceil(3.3), CONFIG_PADRAO.lances)).toBe(30);
     expect(pontuar(Math.ceil(2.3), CONFIG_PADRAO.lances)).toBe(22.5);

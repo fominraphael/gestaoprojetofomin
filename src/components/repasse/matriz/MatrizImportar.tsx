@@ -20,7 +20,7 @@ function Area({ tipo, label, colunas, pode, ultima }: { tipo: TipoBaseMatriz; la
       return importarBaseMatriz(tipo, file);
     },
     onSuccess: (r) => {
-      toast.success(`${label}: ${r.registros} registros${r.erros.length ? `, ${r.erros.length} linhas com erro` : ""}`);
+      toast.success(`${label} (aba ${r.aba}): ${r.registros} registros${r.periodo ? `, vendas de ${r.periodo.de.slice(0, 10).split("-").reverse().join("/")} a ${r.periodo.ate.slice(0, 10).split("-").reverse().join("/")}` : ""}${r.duplicados ? `, ${r.duplicados} duplicados` : ""}${r.erros.length ? `, ${r.erros.length} avisos/erros` : ""}`);
       setFile(null);
       qc.invalidateQueries({ queryKey: ["repasse", "matriz"] });
     },
@@ -52,7 +52,7 @@ export function MatrizImportar({ pode }: { pode: boolean }) {
     <div className="space-y-6">
       {!pode && <p className="text-sm text-muted-foreground">Somente Gestor ou Administrador pode importar bases.</p>}
       <p className="text-sm text-muted-foreground">
-        Cada importação substitui apenas a base correspondente; o estoque não é alterado. A janela de 45 dias não é aplicada pelo sistema: o arquivo é usado como enviado.
+        Cada importação substitui apenas a base correspondente; o estoque não é alterado. Vendas e Lances: período de 45 dias já aplicado na origem (usada como enviada). Vendidos Base e % FIPE: o sistema considera só as vendas dos últimos 45 dias pela data da venda.
       </p>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {BASES_MATRIZ.map((b) => (
