@@ -7,7 +7,7 @@ import { calcularMatriz, montarIndices, type ConfigMatriz, type ResultadoMatriz,
 export const configMatrizQuery = { queryKey: ["repasse", "matriz", "config"], queryFn: getConfigMatriz };
 export const reguaQuery = { queryKey: ["repasse", "matriz", "regua"], queryFn: getRegua };
 export const importacoesMatrizQuery = { queryKey: ["repasse", "matriz", "importacoes"], queryFn: getImportacoesMatriz };
-const basesQuery = { queryKey: ["repasse", "matriz", "bases"], queryFn: getBasesMatriz, staleTime: 60_000 };
+export const basesQuery = { queryKey: ["repasse", "matriz", "bases"], queryFn: getBasesMatriz, staleTime: 60_000 };
 const veiculosQuery = { queryKey: ["repasse", "veiculos"], queryFn: getVeiculosRepasse };
 
 export type VeiculoComMatriz = VeiculoCompleto & { dados_estoque?: Record<string, unknown> | null; matriz: ResultadoMatriz };
@@ -37,5 +37,5 @@ export function useMatriz() {
   }, [v.data, prep, r.data]);
   const lista = useMemo(() => (c.data ? calcular(c.data) : []), [c.data, calcular]);
   const erro = v.error ?? b.error ?? c.error ?? r.error;
-  return { lista, calcular, carregando: v.isLoading || b.isLoading || c.isLoading || r.isLoading, erro: erro as Error | null };
+  return { lista, calcular, carregando: v.isLoading || b.isLoading || c.isLoading || r.isLoading, erro: erro as Error | null, janela: prep?.idx.janela ?? null };
 }

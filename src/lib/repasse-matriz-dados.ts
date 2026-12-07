@@ -1,7 +1,7 @@
 // Acesso a dados da Matriz de Repasse (cliente com RLS; escrita exige Gestor/Administrador).
 import { supabase } from "@/integrations/supabase/client";
 import {
-  CONFIG_PADRAO, colunasAusentes, lerLinhaBase,
+  ABA_BASE, CONFIG_PADRAO, chaveDuplicidade, colunasAusentes, lerLinhaBase,
   type BasesMatriz, type ConfigMatriz, type RegraRegua, type TipoBaseMatriz,
 } from "./repasse-matriz";
 
@@ -58,28 +58,52 @@ export async function getImportacoesMatriz() {
   return data ?? [];
 }
 
-/** Lê a planilha, valida colunas e substitui somente a base indicada. */
-export async function importarBaseMatriz(tipo: TipoBaseMatriz, file: File): Promise<{ registros: number; erros: string[] }> {
+export interface ResultadoImportacaoMatriz {
+  registros: number; erros: string[]; duplicados: number; aba: string;
+  periodo: { de: string; ate: string } | null;
+}
+
+/** Lê a planilha (aba de referência), valida colunas e tipos e substitui somente a base indicada. */
+export async function importarBaseMatriz(tipo: TipoBaseMatriz, file: File): Promise<ResultadoImportacaoMatriz> {
   const XLSX = await import("xlsx");
   const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
-  const nome = wb.SheetNames[0];
+  const preferida = wb.SheetNames.find((n) => n.trim().toLowerCase() === ABA_BASE[tipo].toLowerCase());
+  const nome = preferida ?? wb.SheetNames[0];
   const ws = nome ? wb.Sheets[nome] : undefined;
-  if (!ws) throw new Error("Planilha sem abas");
+  if (!ws || !nome) throw new Error("Planilha sem abas");
+  // raw: true mantém números/datas; códigos FIPE em texto preservam zeros à esquerda.
   const linhas = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: null, raw: true });
-  if (linhas.length === 0) throw new Error("Planilha vazia");
+  if (linhas.length === 0) throw new Error(`Aba "${nome}" vazia`);
   const cabecalho = Object.keys(linhas[0] ?? {});
   const faltam = colunasAusentes(tipo, cabecalho);
-  if (faltam.length) throw new Error(`Colunas não encontradas: ${faltam.join(", ")}`);
+  if (faltam.length) throw new Error(`Aba "${nome}": colunas não encontradas: ${faltam.join(", ")}`);
   const validos: Record<string, unknown>[] = [];
   const erros: string[] = [];
+  const vistos = new Map<string, number>();
+  let duplicados = 0;
   linhas.forEach((l, i) => {
     const r = lerLinhaBase(tipo, l, i + 2);
-    if (r.dados) validos.push(r.dados); else if (r.erro) erros.push(r.erro);
+    if (!r.dados) { if (r.erro) erros.push(r.erro); return; }
+    const k = chaveDuplicidade(tipo, r.dados);
+    const antes = k ? vistos.get(k) : undefined;
+    if (k && antes != null) {
+      duplicados++;
+      if (tipo === "vendas_lances") {
+        // Mantém as duas linhas: o cálculo sinaliza o modelo como pendente, sem somar nem tirar média.
+        erros.push(`Linha ${i + 2}: modelo "${String(r.dados["modelo"])}" duplicado (linha ${antes}); corrigir ou mapear`);
+        validos.push(r.dados);
+      } else erros.push(`Linha ${i + 2}: registro duplicado da linha ${antes}; ignorado para evitar contagem dupla`);
+      return;
+    }
+    if (k) vistos.set(k, i + 2);
+    validos.push(r.dados);
   });
   if (validos.length === 0) throw new Error(`Nenhuma linha válida. ${erros.slice(0, 3).join("; ")}`);
+  const datas = validos.map((d) => d["data"]).filter((d): d is string => typeof d === "string").sort();
+  const periodo = datas.length ? { de: datas[0] as string, ate: datas[datas.length - 1] as string } : null;
   const { error } = await supabase.rpc("repasse_matriz_importar", {
     _tipo: tipo, _arquivo: file.name, _linhas: validos as never, _erros: erros.slice(0, 500) as never, _colunas: cabecalho,
   });
   if (error) throw new Error(error.message);
-  return { registros: validos.length, erros };
+  return { registros: validos.length, erros, duplicados, aba: nome, periodo };
 }

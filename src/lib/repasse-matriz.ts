@@ -5,9 +5,13 @@ import { lerCampo, normalizarCabecalho, parseNumero, type Classe } from "./repas
 export type TipoBaseMatriz = "vendas_lances" | "historico_aa" | "historico_fipe";
 export const BASES_MATRIZ: { id: TipoBaseMatriz; label: string; colunas: string }[] = [
   { id: "vendas_lances", label: "Vendas e Lances", colunas: "Modelo, Vendas Totais, Média Lances" },
-  { id: "historico_aa", label: "Histórico de vendas AA", colunas: "Modelo, Qtd Avaliações" },
-  { id: "historico_fipe", label: "Histórico de vendas com FIPE", colunas: "Código FIPE, Ano Modelo, Km, %FIPE" },
+  { id: "historico_aa", label: "Histórico de vendas AA (Vendidos Base)", colunas: "Veículos, Data Venda, Qtde Avaliações, Placa, Avaliação" },
+  { id: "historico_fipe", label: "Histórico de vendas com FIPE (% FIPE)", colunas: "Código Fipe, Ano Modelo, Km, Data da Venda, % FIPE" },
 ];
+/** Aba preferida de cada arquivo; se não existir, usa a primeira. */
+export const ABA_BASE: Record<TipoBaseMatriz, string> = { vendas_lances: "Export", historico_aa: "Vendas", historico_fipe: "Export" };
+/** Janela móvel (dias corridos) aplicada internamente a Vendidos Base e % FIPE. Vendas e Lances já vem consolidada. */
+export const JANELA_DIAS = 45;
 
 /**
  * Faixa de pontuação: valor > min (exclusivo) e valor <= max (inclusivo); null = sem limite.
@@ -151,16 +155,66 @@ const COLUNAS_BASE: Record<TipoBaseMatriz, { campo: string; nomes: string[] }[]>
     { campo: "lances", nomes: ["Média Lances", "Media Lances"] },
   ],
   historico_aa: [
-    { campo: "modelo", nomes: ["Modelo"] },
-    { campo: "qtd", nomes: ["Qtd Avaliações", "Qtd Avaliacoes", "Quantidade Avaliações"] },
+    { campo: "modelo", nomes: ["Veículos", "Veiculos", "Veículo", "Modelo"] },
+    { campo: "data", nomes: ["Data Venda", "Data da Venda"] },
+    { campo: "qtd", nomes: ["Qtde Avaliações", "Qtde Avaliacoes", "Qtd Avaliações", "Qtd Avaliacoes", "Quantidade Avaliações"] },
   ],
   historico_fipe: [
     { campo: "codigo", nomes: ["Código FIPE", "Codigo FIPE", "Cod FIPE", "Cód FIPE"] },
     { campo: "ano", nomes: ["Ano Modelo", "Ano/Mod", "Ano/Modelo"] },
     { campo: "km", nomes: ["Km", "Quilometragem", "KM Atual"] },
+    { campo: "data", nomes: ["Data da Venda", "Data Venda"] },
     { campo: "perc", nomes: ["%FIPE", "% FIPE", "Perc FIPE", "Percentual FIPE"] },
   ],
 };
+/** Colunas opcionais guardadas só para auditoria/rastreabilidade. */
+const COLUNAS_AUDITORIA: Partial<Record<TipoBaseMatriz, { campo: string; nomes: string[] }[]>> = {
+  historico_aa: [{ campo: "placa", nomes: ["Placa"] }, { campo: "avaliacao", nomes: ["Avaliação", "Avaliacao"] }],
+  historico_fipe: [
+    { campo: "modelo", nomes: ["Modelo"] }, { campo: "placa", nomes: ["Placa"] }, { campo: "finalidade", nomes: ["Finalidade"] },
+    { campo: "valor_venda", nomes: ["Valor da Venda"] }, { campo: "valor_fipe", nomes: ["Valor Fipe"] },
+  ],
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Converte para "AAAA-MM-DDTHH:MM:SS" no horário local da planilha (São Paulo). Aceita Date, serial Excel ou "dd/mm/aaaa hh:mm:ss". */
+export function parseDataVenda(v: unknown): string | null {
+  if (v == null || v === "") return null;
+  let d: Date | null = null;
+  if (v instanceof Date) d = v;
+  else if (typeof v === "number" && Number.isFinite(v)) {
+    const ms = Math.round((v - 25569) * 86400000); // serial Excel → UTC "ingênuo"
+    const u = new Date(ms);
+    return `${u.getUTCFullYear()}-${pad(u.getUTCMonth() + 1)}-${pad(u.getUTCDate())}T${pad(u.getUTCHours())}:${pad(u.getUTCMinutes())}:${pad(u.getUTCSeconds())}`;
+  } else {
+    const m = String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (m) {
+      const [, dd, mm, aa, hh = "0", mi = "0", ss = "0"] = m;
+      const mes = Number(mm), dia = Number(dd);
+      if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+      return `${aa}-${pad(mes)}-${pad(dia)}T${pad(Number(hh))}:${pad(Number(mi))}:${pad(Number(ss))}`;
+    }
+    const iso = String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+    if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}T${iso[4] ?? "00"}:${iso[5] ?? "00"}:${iso[6] ?? "00"}`;
+    return null;
+  }
+  if (!d || Number.isNaN(d.getTime())) return null;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+/** Data/hora atual em America/Sao_Paulo no mesmo formato das datas de venda. */
+export function agoraSaoPaulo(agora: Date = new Date()): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(agora).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}`;
+}
+/** Início da janela: referência menos N dias corridos (mesma hora). */
+export function inicioJanela(fim: string, dias = JANELA_DIAS): string {
+  const d = new Date(`${fim}Z`);
+  d.setUTCDate(d.getUTCDate() - dias);
+  return d.toISOString().slice(0, 19);
+}
 
 /** Retorna as colunas obrigatórias ausentes no cabeçalho. */
 export function colunasAusentes(tipo: TipoBaseMatriz, cabecalho: readonly string[]): string[] {
@@ -170,13 +224,21 @@ export function colunasAusentes(tipo: TipoBaseMatriz, cabecalho: readonly string
 
 export function lerLinhaBase(tipo: TipoBaseMatriz, l: Record<string, unknown>, nLinha: number): LinhaLida {
   const v = (campo: string) => lerCampo(l, COLUNAS_BASE[tipo].find((c) => c.campo === campo)?.nomes ?? []);
+  const aud: Record<string, unknown> = {};
+  for (const c of COLUNAS_AUDITORIA[tipo] ?? []) {
+    const x = lerCampo(l, c.nomes);
+    if (x != null && x !== "") aud[c.campo] = x instanceof Date ? parseDataVenda(x) : x;
+  }
   if (tipo === "historico_fipe") {
+    // Código FIPE lido como texto: preserva zeros à esquerda.
     const codigo = normalizarCodigoFipe(v("codigo"));
     const ano = normalizarAno(v("ano"));
     const km = parseNumero(v("km"));
     const perc = normalizarPercentual(parseNumero(v("perc")));
-    if (!codigo || ano == null || km == null || perc == null) return { dados: null, erro: `Linha ${nLinha}: código FIPE, ano, km ou %FIPE inválido` };
-    return { dados: { codigo, ano, km, perc }, erro: null };
+    const data = parseDataVenda(v("data"));
+    if (!codigo || ano == null || km == null || perc == null) return { dados: null, erro: `Linha ${nLinha}: código FIPE, ano, km ou % FIPE inválido` };
+    if (!data) return { dados: null, erro: `Linha ${nLinha}: Data da Venda inválida` };
+    return { dados: { codigo, ano, km, perc, data, ...aud }, erro: null };
   }
   const modelo = normalizarModelo(v("modelo"));
   if (!modelo) return { dados: null, erro: `Linha ${nLinha}: modelo vazio` };
@@ -186,49 +248,84 @@ export function lerLinhaBase(tipo: TipoBaseMatriz, l: Record<string, unknown>, n
     if (vendas == null || lances == null) return { dados: null, erro: `Linha ${nLinha}: Vendas Totais ou Média Lances inválido` };
     return { dados: { modelo, vendas, lances }, erro: null };
   }
+  // Vazio não vira zero: a linha é sinalizada e fica fora da média.
   const qtd = parseNumero(v("qtd"));
-  if (qtd == null) return { dados: null, erro: `Linha ${nLinha}: Qtd Avaliações inválido` };
-  return { dados: { modelo, qtd }, erro: null };
+  if (qtd == null) return { dados: null, erro: `Linha ${nLinha}: Qtde Avaliações vazia ou inválida` };
+  const data = parseDataVenda(v("data"));
+  if (!data) return { dados: null, erro: `Linha ${nLinha}: Data Venda inválida` };
+  return { dados: { modelo, qtd, data, ...aud }, erro: null };
+}
+
+/** Chave de duplicidade por base (null = sem como identificar duplicidade). */
+export function chaveDuplicidade(tipo: TipoBaseMatriz, d: Record<string, unknown>): string | null {
+  if (tipo === "vendas_lances") return String(d["modelo"]);
+  const placa = d["placa"] == null ? "" : String(d["placa"]).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (tipo === "historico_aa") return placa || d["avaliacao"] != null ? `${placa}|${String(d["avaliacao"] ?? "")}|${String(d["data"])}` : null;
+  return placa ? `${placa}|${String(d["data"])}` : null;
 }
 
 // ---------- índices agregados ----------
 export interface BasesMatriz {
   vendas_lances: { modelo: string; vendas: number; lances: number }[];
-  historico_aa: { modelo: string; qtd: number }[];
-  historico_fipe: { codigo: string; ano: number; km: number; perc: number }[];
+  historico_aa: { modelo: string; qtd: number; data?: string | null }[];
+  historico_fipe: { codigo: string; ano: number; km: number; perc: number; data?: string | null; finalidade?: string }[];
 }
+export interface CoberturaBase { total: number; considerados: number; semData: number; futuros: number; maisAntiga: string | null; maisRecente: string | null }
+export interface JanelaMatriz { inicio: string; fim: string; historico_aa: CoberturaBase; historico_fipe: CoberturaBase }
 export interface IndicesMatriz {
   vendasLances: Map<string, { vendas: number; lances: number }>;
-  participacoesModelo: Map<string, number>;
+  /** Modelos repetidos em Vendas e Lances: ficam pendentes de correção, sem somar nem tirar média. */
+  modelosDuplicados: Set<string>;
+  participacoesModelo: Map<string, { media: number; n: number }>;
   fipe: Map<string, number[]>;
+  janela: JanelaMatriz;
 }
 
 export const chaveFipe = (codigo: string, ano: number, fk: number) => `${codigo}|${ano}|${fk}`;
 
-export function montarIndices(b: BasesMatriz): IndicesMatriz {
-  // Modelo repetido em Vendas e Lances: soma vendas e média ponderada dos lances.
-  const vl = new Map<string, { vendas: number; somaL: number; n: number }>();
-  for (const r of b.vendas_lances) {
-    const a = vl.get(r.modelo) ?? { vendas: 0, somaL: 0, n: 0 };
-    a.vendas += r.vendas; a.somaL += r.lances; a.n += 1;
-    vl.set(r.modelo, a);
+/** Filtra pela data de venda: início < data ≤ fim. Registros sem data ficam fora (base antiga, reimportar). */
+function filtrarJanela<T extends { data?: string | null }>(rows: readonly T[], inicio: string, fim: string): { dentro: T[]; cob: CoberturaBase } {
+  const cob: CoberturaBase = { total: rows.length, considerados: 0, semData: 0, futuros: 0, maisAntiga: null, maisRecente: null };
+  const dentro: T[] = [];
+  for (const r of rows) {
+    const d = r.data;
+    if (!d) { cob.semData++; continue; }
+    if (!cob.maisAntiga || d < cob.maisAntiga) cob.maisAntiga = d;
+    if (!cob.maisRecente || d > cob.maisRecente) cob.maisRecente = d;
+    if (d > fim) { cob.futuros++; continue; }
+    if (d > inicio) dentro.push(r);
   }
-  const vendasLances = new Map([...vl].map(([k, a]) => [k, { vendas: a.vendas, lances: a.somaL / a.n }]));
+  cob.considerados = dentro.length;
+  return { dentro, cob };
+}
+
+export function montarIndices(b: BasesMatriz, referencia: string = agoraSaoPaulo()): IndicesMatriz {
+  const fim = referencia;
+  const inicio = inicioJanela(fim);
+  // Vendas e Lances: já consolidada em 45 dias na origem; usada como está.
+  const vendasLances = new Map<string, { vendas: number; lances: number }>();
+  const modelosDuplicados = new Set<string>();
+  for (const r of b.vendas_lances) {
+    if (vendasLances.has(r.modelo)) modelosDuplicados.add(r.modelo);
+    else vendasLances.set(r.modelo, { vendas: r.vendas, lances: r.lances });
+  }
+  const aaF = filtrarJanela(b.historico_aa, inicio, fim);
   const aa = new Map<string, { s: number; n: number }>();
-  for (const r of b.historico_aa) {
+  for (const r of aaF.dentro) {
     const a = aa.get(r.modelo) ?? { s: 0, n: 0 };
     a.s += r.qtd; a.n += 1; aa.set(r.modelo, a);
   }
-  const participacoesModelo = new Map([...aa].map(([k, a]) => [k, a.s / a.n]));
+  const participacoesModelo = new Map([...aa].map(([k, a]) => [k, { media: a.s / a.n, n: a.n }]));
+  const fpF = filtrarJanela(b.historico_fipe, inicio, fim);
   const fipe = new Map<string, number[]>();
-  for (const r of b.historico_fipe) {
+  for (const r of fpF.dentro) {
     const fk = faixaKm(r.km);
     if (fk == null) continue;
     const k = chaveFipe(r.codigo, r.ano, fk);
     const l = fipe.get(k) ?? [];
     l.push(r.perc); fipe.set(k, l);
   }
-  return { vendasLances, participacoesModelo, fipe };
+  return { vendasLances, modelosDuplicados, participacoesModelo, fipe, janela: { inicio, fim, historico_aa: aaF.cob, historico_fipe: fpF.cob } };
 }
 
 export function estatistica(valores: readonly number[], tipo: Estatistica): number | null {
@@ -265,8 +362,10 @@ export function calcularMatriz(
   basesCarregadas: Readonly<Record<TipoBaseMatriz, boolean>>,
 ): ResultadoMatriz {
   const modelo = normalizarModelo(v.modelo);
-  const vl = modelo ? idx.vendasLances.get(modelo) : undefined;
-  const semVL = !basesCarregadas.vendas_lances ? "Base Vendas e Lances não importada" : !modelo ? "Veículo sem modelo" : "Modelo não encontrado em Vendas e Lances";
+  const duplicado = !!modelo && idx.modelosDuplicados.has(modelo);
+  const vl = modelo && !duplicado ? idx.vendasLances.get(modelo) : undefined;
+  const semVL = !basesCarregadas.vendas_lances ? "Base Vendas e Lances não importada" : !modelo ? "Veículo sem modelo"
+    : duplicado ? "Modelo duplicado em Vendas e Lances: corrigir a planilha" : "Modelo não encontrado em Vendas e Lances";
 
   // Interesse: arredonda a média de lances sempre para cima (2,3 → 3).
   const lances = indicador(vl ? Math.ceil(vl.lances) : null, cfg.lances, semVL, "Média de lances fora das faixas configuradas");
@@ -274,21 +373,22 @@ export function calcularMatriz(
   const vendas = indicador(vl ? vl.vendas : null, cfg.vendas, semVL, "Vendas totais fora das faixas configuradas");
 
   const pm = modelo ? idx.participacoesModelo.get(modelo) : undefined;
-  const participacoes = indicador(pm ?? null, cfg.participacoes,
-    !basesCarregadas.historico_aa ? "Base Histórico AA não importada" : !modelo ? "Veículo sem modelo" : "Modelo não encontrado no Histórico AA",
-    "Média de participações fora das faixas configuradas");
+  const participacoes = indicador(pm?.media ?? null, cfg.participacoes,
+    !basesCarregadas.historico_aa ? "Base Vendidos Base não importada" : !modelo ? "Veículo sem modelo"
+      : `Modelo sem vendas no Vendidos Base nos últimos ${JANELA_DIAS} dias`,
+    "Média de participações fora das faixas configuradas", pm?.n ?? 0);
 
   let fipe: Indicador;
   const codigo = normalizarCodigoFipe(v.codigo_fipe);
   const ano = normalizarAno(v.ano_modelo);
   const fk = faixaKm(v.km);
-  if (!basesCarregadas.historico_fipe) fipe = { valor: null, pontos: null, pendencia: "Base Histórico FIPE não importada" };
+  if (!basesCarregadas.historico_fipe) fipe = { valor: null, pontos: null, pendencia: "Base % FIPE não importada" };
   else if (!codigo || ano == null || fk == null) fipe = { valor: null, pontos: null, pendencia: "Veículo sem código FIPE, ano ou km" };
   else if (!cfg.estatistica_fipe) fipe = { valor: null, pontos: null, pendencia: "Estatística do %FIPE (média ou mediana) não definida" };
   else {
     const amostra = idx.fipe.get(chaveFipe(codigo, ano, fk)) ?? [];
     fipe = amostra.length === 0
-      ? { valor: null, pontos: null, amostra: 0, pendencia: `Sem histórico para FIPE ${codigo} / ${ano} / ${rotuloFaixaKm(fk)}` }
+      ? { valor: null, pontos: null, amostra: 0, pendencia: `Sem histórico correspondente nos últimos ${JANELA_DIAS} dias: FIPE ${codigo} / ${ano} / ${rotuloFaixaKm(fk)}` }
       : indicador(estatistica(amostra, cfg.estatistica_fipe), cfg.fipe, "", "%FIPE fora das faixas configuradas", amostra.length);
   }
 
