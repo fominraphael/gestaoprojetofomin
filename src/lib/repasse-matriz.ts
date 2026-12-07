@@ -278,6 +278,8 @@ export interface IndicesMatriz {
   modelosDuplicados: Set<string>;
   participacoesModelo: Map<string, { media: number; n: number }>;
   fipe: Map<string, number[]>;
+  /** Fallback sem faixa de km: código FIPE + ano. */
+  fipeAno: Map<string, number[]>;
   janela: JanelaMatriz;
   /** Famílias de Vendas e Lances (ex.: "COROLLA CROSS"), da mais longa para a mais curta. */
   familias: string[];
@@ -334,14 +336,18 @@ export function montarIndices(b: BasesMatriz, referencia: string = agoraSaoPaulo
   const participacoesModelo = new Map([...aa].map(([k, a]) => [k, { media: a.s / a.n, n: a.n }]));
   const fpF = filtrarJanela(b.historico_fipe, inicio, fim);
   const fipe = new Map<string, number[]>();
+  const fipeAno = new Map<string, number[]>();
   for (const r of fpF.dentro) {
     const fk = faixaKm(r.km);
     if (fk == null) continue;
     const k = chaveFipe(r.codigo, r.ano, fk);
     const l = fipe.get(k) ?? [];
     l.push(r.perc); fipe.set(k, l);
+    const ka = `${r.codigo}|${r.ano}`;
+    const la = fipeAno.get(ka) ?? [];
+    la.push(r.perc); fipeAno.set(ka, la);
   }
-  return { vendasLances, modelosDuplicados, participacoesModelo, fipe, familias, janela: { inicio, fim, historico_aa: aaF.cob, historico_fipe: fpF.cob } };
+  return { vendasLances, modelosDuplicados, participacoesModelo, fipe, fipeAno, familias, janela: { inicio, fim, historico_aa: aaF.cob, historico_fipe: fpF.cob } };
 }
 
 export function estatistica(valores: readonly number[], tipo: Estatistica): number | null {
@@ -402,7 +408,9 @@ export function calcularMatriz(
   else if (!codigo || ano == null || fk == null) fipe = { valor: null, pontos: null, pendencia: "Veículo sem código FIPE, ano ou km" };
   else if (!cfg.estatistica_fipe) fipe = { valor: null, pontos: null, pendencia: "Estatística do %FIPE (média ou mediana) não definida" };
   else {
-    const amostra = idx.fipe.get(chaveFipe(codigo, ano, fk)) ?? [];
+    // Sem vendas na faixa de km: usa código FIPE + ano (decisão do gestor).
+    const naFaixa = idx.fipe.get(chaveFipe(codigo, ano, fk)) ?? [];
+    const amostra = naFaixa.length > 0 ? naFaixa : (idx.fipeAno?.get(`${codigo}|${ano}`) ?? []);
     fipe = amostra.length === 0
       ? { valor: null, pontos: null, amostra: 0, pendencia: `Sem histórico correspondente nos últimos ${JANELA_DIAS} dias: FIPE ${codigo} / ${ano} / ${rotuloFaixaKm(fk)}` }
       : indicador(estatistica(amostra, cfg.estatistica_fipe), cfg.fipe, "", "%FIPE fora das faixas configuradas", amostra.length);

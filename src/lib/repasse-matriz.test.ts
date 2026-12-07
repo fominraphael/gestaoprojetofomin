@@ -93,3 +93,12 @@ describe("família de modelo (Vendas e Lances x estoque)", () => {
     expect(familiaModelo("COROLLAX 1.0", fam)).toBe("COROLLAX 1.0");
   });
 });
+
+describe("% FIPE sem vendas na faixa de km", () => {
+  it("usa código FIPE + ano quando a faixa de km não tem vendas", () => {
+    const i = montarIndices({ vendas_lances: [], historico_aa: [],
+      historico_fipe: [{ codigo: "0011", ano: 2020, km: 100000, perc: 80, data: "2026-12-01T00:00:00" } as never] }, "2026-12-07T00:00:00");
+    expect(i.fipe.get("0011|2020|0")).toBeUndefined();
+    expect(i.fipeAno.get("0011|2020")).toEqual([80]);
+  });
+});
