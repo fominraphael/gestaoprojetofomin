@@ -1,8 +1,8 @@
 // Acesso a dados do módulo REPASSE (cliente com RLS do usuário).
 import { supabase } from "@/integrations/supabase/client";
 import {
-  calcularPreco, lerCampo, mapearLinhaEstoque, normalizarPlaca,
-  type ConfigPreco, type TipoBase, type VeiculoRepasse,
+  arredondar500, lerCampo, mapearLinhaEstoque, normalizarPlaca,
+  type TipoBase, type VeiculoRepasse,
 } from "./repasse";
 import { calcularMatriz, montarIndices, type ResultadoMatriz, type TipoBaseMatriz } from "./repasse-matriz";
 import { getBasesMatriz, getConfigMatriz, getRegua } from "./repasse-matriz-dados";
@@ -86,46 +86,117 @@ export async function getRegrasAtivas() {
   return { classificacao: c.data, preco: p.data };
 }
 
-/** Classe/pontuação vêm da Matriz de Repasse (mesmo cálculo da aba Matriz); o preço segue a regra de preço ativa. */
-export function classificarPelaMatriz(m: ResultadoMatriz) {
+/** Tipos de falha diferenciados no resultado do reprocessamento (seção 4.4 da especificação). */
+export type TipoFalha =
+  | "dados_insuficientes" | "indicador_invalido" | "regra_classificacao_incompleta"
+  | "regra_preco_incompleta" | "dados_preco_ausentes" | "erro_tecnico";
+export const LABEL_FALHA: Record<TipoFalha, string> = {
+  dados_insuficientes: "Dados insuficientes para classificação",
+  indicador_invalido: "Indicador inválido ou fora das faixas",
+  regra_classificacao_incompleta: "Regra de classificação incompleta",
+  regra_preco_incompleta: "Régua de preço ausente/incompleta",
+  dados_preco_ausentes: "Dados do veículo ausentes para o preço",
+  erro_tecnico: "Erro técnico de processamento",
+};
+
+export interface FalhaPlaca { placa: string; tipo: TipoFalha; detalhe: string }
+export interface ResumoReprocessamento {
+  iniciado_em: string; concluido_em: string; regras: string; total: number;
+  completas: number; redistribuidas: number; nao_calculadas: number; classes_alteradas: number;
+  precos_gerados: number; precos_atualizados: number; aprovados_preservados: number; precos_nao_calculados: number;
+  falhas: FalhaPlaca[]; status: "concluido" | "concluido_com_erros";
+}
+
+const REGRA_NOME = "Matriz de Repasse + Régua de Leilões";
+
+function tipoFalhaClassificacao(m: ResultadoMatriz): TipoFalha {
+  const ps = m.pendencias.join(" ");
+  if (/não definida|não importada/.test(ps)) return "regra_classificacao_incompleta";
+  if (/fora das faixas/.test(ps)) return "indicador_invalido";
+  return "dados_insuficientes";
+}
+
+/** Memória legível da classificação, gravada junto ao veículo. */
+export function memoriaClassificacao(m: ResultadoMatriz, calculadoEm: string) {
+  const ind = (campo: string, i: ResultadoMatriz["lances"], peso: number) => ({ campo, valor: i.valor, pontos: i.pontos, peso, pendencia: i.pendencia });
   return {
-    classe: m.classe, pontuacao: m.nota,
-    memoria: { lances: m.lances, participacoes: m.participacoes, vendas: m.vendas, fipe: m.fipe, pendencias: m.pendencias },
-    falha: m.classe ? null : (m.pendencias[0] ?? "Pendente de dados"),
+    regra: REGRA_NOME, calculado_em: calculadoEm, situacao: m.situacao,
+    pontuacao_base: m.nota_base, fator: m.fator, pontuacao_final: m.nota, classe: m.classe,
+    indicador_ausente: m.situacao === "REDISTRIBUIDA" ? "% FIPE na venda" : null,
+    motivo_ausencia: m.situacao === "REDISTRIBUIDA" ? m.fipe.pendencia : null,
+    pendencias: m.pendencias,
+    indicadores: [
+      ind("Média de lances", m.lances, 30), ind("Média de participações", m.participacoes, 30),
+      ind("Quantidade vendida", m.vendas, 15), ind("% FIPE na venda", m.fipe, 25),
+    ],
   };
 }
 
-/** Aplica Matriz (classe) e regra de preço ativa a todo o estoque atual e grava histórico das mudanças. */
-export async function recalcularEstrategia(): Promise<number> {
-  const [{ preco }, veiculos, bases, cfgM, regua] = await Promise.all([
-    getRegrasAtivas(), getVeiculosRepasse(), getBasesMatriz(), getConfigMatriz(), getRegua(),
-  ]);
+/**
+ * Reprocessa todo o estoque atual (independe de filtros da tela): primeiro a classificação da Matriz,
+ * depois o preço inicial da Régua com a classe recém-calculada, arredondado para final R$ 500.
+ * Preço aprovado e anúncio nunca são tocados (o banco preserva situação aprovada e À anunciar).
+ */
+export async function recalcularEstrategia(): Promise<ResumoReprocessamento> {
+  const iniciado_em = new Date().toISOString();
+  const [veiculos, bases, cfgM, regua] = await Promise.all([getVeiculosRepasse(), getBasesMatriz(), getConfigMatriz(), getRegua()]);
   const idx = montarIndices(bases);
   const carregadas: Record<TipoBaseMatriz, boolean> = {
     vendas_lances: bases.vendas_lances.length > 0,
     historico_aa: bases.historico_aa.length > 0,
     historico_fipe: bases.historico_fipe.length > 0,
   };
-  const cfgP = (preco?.configuracao ?? null) as ConfigPreco | null;
+  const r: ResumoReprocessamento = {
+    iniciado_em, concluido_em: iniciado_em, regras: REGRA_NOME, total: veiculos.length,
+    completas: 0, redistribuidas: 0, nao_calculadas: 0, classes_alteradas: 0,
+    precos_gerados: 0, precos_atualizados: 0, aprovados_preservados: 0, precos_nao_calculados: 0,
+    falhas: [], status: "concluido",
+  };
   const itens = veiculos.map((v) => {
     const ve = v as VeiculoCompleto & { dados_estoque?: Record<string, unknown> | null };
-    const c = classificarPelaMatriz(calcularMatriz({ ...ve, dados_estoque: ve.dados_estoque ?? null }, idx, cfgM, regua, carregadas));
-    const p = calcularPreco(v, c.classe, cfgP);
-    return {
-      veiculo_id: v.id, regra_classificacao_id: null, classe: c.classe, pontuacao: c.pontuacao,
-      memoria_classificacao: { regra: "Matriz de Repasse", indicadores: c.memoria },
-      regra_preco_id: preco?.id ?? null, preco_calculado: p.preco_calculado, preco_sugerido: p.preco_sugerido,
-      memoria_preco: { regra: preco ? `${preco.nome} v${preco.versao}` : null, ...p.memoria },
-      falha: c.falha ?? (cfgP ? (p.falha ?? null) : null),
-    };
-  });
-  let total = 0;
+    let falha: FalhaPlaca | null = null;
+    try {
+      const m = calcularMatriz({ ...ve, dados_estoque: ve.dados_estoque ?? null }, idx, cfgM, regua, carregadas);
+      if (m.situacao === "COMPLETA") r.completas++; else if (m.situacao === "REDISTRIBUIDA") r.redistribuidas++; else r.nao_calculadas++;
+      if (m.classe !== v.classificacao_atual) r.classes_alteradas++;
+      const preco = m.preco_sugerido != null ? arredondar500(m.preco_sugerido) : null;
+      if (!m.classe) falha = { placa: v.placa, tipo: tipoFalhaClassificacao(m), detalhe: m.pendencias.join("; ") || "Pendente de dados" };
+      else if (preco == null) {
+        const pend = m.pendencias_preco.join("; ");
+        falha = { placa: v.placa, tipo: /não definid/.test(pend) ? "regra_preco_incompleta" : "dados_preco_ausentes", detalhe: pend || "Preço não calculado" };
+      }
+      if (preco == null) r.precos_nao_calculados++;
+      else if (v.preco_sugerido_atual == null) r.precos_gerados++;
+      else if (v.preco_sugerido_atual !== preco) r.precos_atualizados++;
+      if (v.preco_aprovado_atual != null) r.aprovados_preservados++;
+      if (falha) r.falhas.push(falha);
+      return {
+        veiculo_id: v.id, regra_classificacao_id: null, classe: m.classe, pontuacao: m.nota,
+        memoria_classificacao: memoriaClassificacao(m, iniciado_em),
+        regra_preco_id: null, preco_calculado: m.preco_calculado, preco_sugerido: preco,
+        memoria_preco: {
+          regra: "Régua de Leilões", classe: m.classe, faixa_participacoes: m.faixa, participacoes_atuais: m.participacoes_atuais,
+          perc_custo: m.regra?.perc_custo ?? null, teto_fipe_perc: m.regra?.teto_fipe ?? null,
+          preco_custo: m.preco_calculado, teto_fipe: m.teto, menor_valor: m.preco_sugerido,
+          arredondamento: "múltiplo de 1.000 + 500", preco_sugerido: preco, pendencias: m.pendencias_preco, alertas: m.alertas,
+        },
+        falha: falha ? `${LABEL_FALHA[falha.tipo]}: ${falha.detalhe}` : null,
+        tipo_falha: falha?.tipo ?? null,
+      };
+    } catch (e) {
+      r.nao_calculadas++; r.precos_nao_calculados++;
+      falha = { placa: v.placa, tipo: "erro_tecnico", detalhe: e instanceof Error ? e.message : String(e) };
+      r.falhas.push(falha);
+      return null;
+    }
+  }).filter((x): x is NonNullable<typeof x> => x != null);
   for (let i = 0; i < itens.length; i += 300) {
-    const { data, error } = await supabase.rpc("repasse_gravar_estrategia", { _itens: itens.slice(i, i + 300) as never });
+    const { error } = await supabase.rpc("repasse_gravar_estrategia", { _itens: itens.slice(i, i + 300) as never, _limpar: i === 0 } as never);
     if (error) throw new Error(error.message);
-    total += Number(data ?? 0);
   }
-  return total;
+  r.concluido_em = new Date().toISOString();
+  r.status = r.falhas.length ? "concluido_com_erros" : "concluido";
+  return r;
 }
 
 export async function aprovarPreco(veiculoId: string, preco: number) {

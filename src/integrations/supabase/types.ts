@@ -4214,7 +4214,10 @@ export type Database = {
         Args: { _id: string; _tipo: string }
         Returns: undefined
       }
-      repasse_gravar_estrategia: { Args: { _itens: Json }; Returns: number }
+      repasse_gravar_estrategia: {
+        Args: { _itens: Json; _limpar?: boolean }
+        Returns: number
+      }
       repasse_importar: {
         Args: {
           _arquivo: string

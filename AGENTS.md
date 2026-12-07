@@ -23,3 +23,5 @@
 - REPASSE Matriz/Régua: classification and auction start price are computed on read in `src/lib/repasse-matriz.ts` from the three monthly bases (`repasse_matriz_bases`, replaced per base via `repasse_matriz_importar`) plus editable config/régua tables; undecided parameters stay null and surface as "Pendente de dados" instead of defaults. Why: spec forbids invented commercial values and config changes must apply instantly.
 
 - REPASSE stock class/score is persisted from the Matriz calculation (`calcularMatriz`) by `recalcularEstrategia`, triggered on Matriz base import, Matriz config save and stock import; Vendas e Lances models are family names matched to full versions by longest word prefix (`familiaModelo`). Why: the stock list and the Matriz tab must show the same class.
+
+- REPASSE reprocessing (`recalcularEstrategia`) classifies via `calcularMatriz` (redistributing only a missing % FIPE weight) and then prices from the Régua rounded to a R$ 500 ending, reporting per-plate typed failures; inconsistencies are cleared only on the first batch. Why: stock list, Matriz and approval must share one class and errors must stay visible.

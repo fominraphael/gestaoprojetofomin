@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ModuleErrorBoundary } from "@/components/ModuleErrorBoundary";
 import { RepasseTabela } from "@/components/repasse/RepasseTabela";
+import { ReprocessarEstoque } from "@/components/repasse/ReprocessarEstoque";
 
 export const Route = createFileRoute("/_authenticated/_repasse/repasse/")({
   errorComponent: ModuleErrorBoundary,
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/_repasse/repasse/")({
   }),
   component: () => (
     <div className="p-4 md:p-6 space-y-4">
-      <div><h1 className="text-2xl font-semibold">Estoque REPASSE</h1><p className="text-sm text-muted-foreground">Veículos da base mãe com status, classificação, preço e anúncio.</p></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-semibold">Estoque REPASSE</h1><p className="text-sm text-muted-foreground">Veículos da base mãe com status, classificação, preço e anúncio.</p></div><ReprocessarEstoque /></div>
       <RepasseTabela modo="estoque" />
     </div>
   ),

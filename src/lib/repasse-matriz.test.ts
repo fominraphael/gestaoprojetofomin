@@ -111,3 +111,43 @@ describe("% FIPE sem vendas na faixa de km", () => {
     expect(i.fipeAno.get("0011|2020")).toEqual([80]);
   });
 });
+
+describe("redistribuição sem % FIPE", () => {
+  const semFipe = { ...veic, codigo_fipe: "9999999" };
+  it("quatro indicadores: soma normal, situação completa", () => {
+    const r = calcularMatriz(veic, idx, cfg, regua, todas);
+    expect(r.situacao).toBe("COMPLETA");
+    expect(r.fator).toBe(1);
+  });
+  it("FIPE ausente: (lances+participações+vendidos)/75×100", () => {
+    const r = calcularMatriz(semFipe, idx, cfg, regua, todas);
+    expect(r.situacao).toBe("REDISTRIBUIDA");
+    expect(r.nota_base).toBe(75);
+    expect(r.nota).toBeCloseTo(100, 6);
+  });
+  it("exemplo do documento: 47,5 → 63,33", () => {
+    const i = montarIndices({
+      vendas_lances: [{ modelo: "ONIX LT", vendas: 12, lances: 2.5 }],
+      historico_aa: [{ modelo: "ONIX LT", qtd: 4, data: "2026-12-01T10:00:00" }],
+      historico_fipe: [],
+    }, "2026-12-07T08:00:00");
+    const r = calcularMatriz(semFipe, i, cfg, regua, todas);
+    expect(r.nota_base).toBe(47.5);
+    expect(r.nota).toBeCloseTo(63.3333, 3);
+  });
+  it("% FIPE válido abaixo de 65% vale 5 pontos, sem redistribuição", () => {
+    const i = montarIndices({
+      vendas_lances: [{ modelo: "ONIX LT", vendas: 22, lances: 3.3 }],
+      historico_aa: [{ modelo: "ONIX LT", qtd: 1, data: "2026-12-01T10:00:00" }],
+      historico_fipe: [{ codigo: "0040011", ano: 2022, km: 20000, perc: 60, data: "2026-12-01T10:00:00" }],
+    }, "2026-12-07T08:00:00");
+    const r = calcularMatriz(veic, i, cfg, regua, todas);
+    expect(r.situacao).toBe("COMPLETA");
+    expect(r.fipe.pontos).toBe(5);
+  });
+  it("faltando outro indicador não redistribui", () => {
+    const r = calcularMatriz({ ...semFipe, modelo: "GOL" }, idx, cfg, regua, todas);
+    expect(r.situacao).toBe("NAO_CALCULADA");
+    expect(r.classe).toBeNull();
+  });
+});

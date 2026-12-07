@@ -73,7 +73,7 @@ export function MatrizVisao() {
                   <TableCell>{v.codigo_fipe ?? "—"}</TableCell><TableCell>{v.ano_modelo ?? "—"}</TableCell>
                   <TableCell className="text-right">{numero(v.km)}</TableCell>
                   <TableCell>{m.classe ? <Badge variant="outline">{m.classe}</Badge> : <Badge variant="destructive" title={m.pendencias.join("\n")}>Pendente de dados</Badge>}</TableCell>
-                  <TableCell className="text-right">{m.nota ?? "—"}</TableCell>
+                  <TableCell className="text-right">{m.nota == null ? "—" : m.nota.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}{m.situacao === "REDISTRIBUIDA" ? "*" : ""}</TableCell>
                   <TableCell className="text-right">{pts(m.lances.pontos)}</TableCell><TableCell className="text-right">{pts(m.participacoes.pontos)}</TableCell>
                   <TableCell className="text-right">{pts(m.vendas.pontos)}</TableCell><TableCell className="text-right">{pts(m.fipe.pontos)}</TableCell>
                   <TableCell className="text-right">{m.participacoes_atuais ?? "—"}</TableCell>

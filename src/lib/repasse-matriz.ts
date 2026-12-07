@@ -373,10 +373,19 @@ export interface VeiculoMatriz {
   modelo: string | null; codigo_fipe: string | null; ano_modelo: string | null; km: number | null;
   custo_total: number | null; fipe: number | null; dados_estoque: Record<string, unknown> | null;
 }
+export type SituacaoClassificacao = "COMPLETA" | "REDISTRIBUIDA" | "NAO_CALCULADA";
+export const LABEL_SITUACAO: Record<SituacaoClassificacao, string> = {
+  COMPLETA: "Completa", REDISTRIBUIDA: "Redistribuída (sem % FIPE)", NAO_CALCULADA: "Não calculada",
+};
+const maxPontos = (f: readonly FaixaPontos[]) => f.reduce((m, x) => Math.max(m, x.pontos), 0);
 export interface Indicador { valor: number | null; pontos: number | null; amostra?: number; pendencia: string | null }
 export interface ResultadoMatriz {
   lances: Indicador; participacoes: Indicador; vendas: Indicador; fipe: Indicador;
   nota: number | null; classe: Classe | null; pendencias: string[];
+  /** COMPLETA: 4 indicadores · REDISTRIBUIDA: sem % FIPE, peso redistribuído · NAO_CALCULADA: demais casos. */
+  situacao: SituacaoClassificacao;
+  /** Soma dos pontos disponíveis antes do ajuste e fator aplicado (1 quando completa). */
+  nota_base: number | null; fator: number | null;
   participacoes_atuais: number | null; faixa: FaixaParticipacao | null;
   regra: RegraRegua | null;
   preco_calculado: number | null; teto: number | null; preco_sugerido: number | null;
@@ -428,7 +437,25 @@ export function calcularMatriz(
 
   const inds = [lances, participacoes, vendas, fipe];
   const pendencias = inds.map((i) => i.pendencia).filter((p): p is string => !!p);
-  const nota = pendencias.length === 0 ? inds.reduce((s, i) => s + (i.pontos ?? 0), 0) : null;
+  const outros = [lances, participacoes, vendas];
+  const outrosOk = outros.every((i) => i.pendencia == null && i.pontos != null);
+  // % FIPE indisponível = sem valor por falta de dado (não por regra incompleta nem fora das faixas).
+  const fipeIndisponivel = fipe.valor == null && !!fipe.pendencia && !!cfg.estatistica_fipe;
+  let situacao: SituacaoClassificacao = "NAO_CALCULADA";
+  let nota: number | null = null, nota_base: number | null = null, fator: number | null = null;
+  if (outrosOk && fipe.pendencia == null && fipe.pontos != null) {
+    situacao = "COMPLETA"; fator = 1;
+    nota_base = nota = inds.reduce((s, i) => s + (i.pontos ?? 0), 0);
+  } else if (outrosOk && fipeIndisponivel) {
+    // Redistribui o peso máximo da FIPE proporcionalmente: base / (total − FIPE) × total (padrão base/75×100).
+    const total = maxPontos(cfg.lances) + maxPontos(cfg.participacoes) + maxPontos(cfg.vendas) + maxPontos(cfg.fipe);
+    const semFipe = total - maxPontos(cfg.fipe);
+    if (semFipe > 0) {
+      situacao = "REDISTRIBUIDA"; fator = total / semFipe;
+      nota_base = outros.reduce((s, i) => s + (i.pontos ?? 0), 0);
+      nota = nota_base * fator;
+    }
+  }
   const classe = nota == null ? null : classeDaNota(nota, cfg.limites_classes ?? LIMITES_PADRAO);
 
   // Régua: participações atuais do próprio veículo (nunca a média do modelo).
@@ -458,6 +485,6 @@ export function calcularMatriz(
     preco_sugerido = Math.min(preco_calculado, teto);
     if (preco_sugerido < v.custo_total) alertas.push("Preço inicial abaixo do custo (teto FIPE)");
   }
-  return { lances, participacoes, vendas, fipe, nota, classe, pendencias, participacoes_atuais, faixa, regra,
+  return { lances, participacoes, vendas, fipe, nota, classe, pendencias, situacao, nota_base, fator, participacoes_atuais, faixa, regra,
     preco_calculado, teto, preco_sugerido, pendencias_preco, alertas };
 }

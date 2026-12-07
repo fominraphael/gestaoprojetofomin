@@ -47,7 +47,7 @@ export function ConfiguracoesRepasse() {
   const nivel = useQuery(nivelQuery).data ?? 0;
   const recalc = useMutation({
     mutationFn: recalcularEstrategia,
-    onSuccess: (n) => { qc.invalidateQueries({ queryKey: ["repasse"] }); toast.success(`${n} veículo(s) recalculados`); },
+    onSuccess: (n) => { qc.invalidateQueries({ queryKey: ["repasse"] }); toast.success(`${n.total} veículo(s) reprocessados · ${n.falhas.length} com erro`); },
     onError: (e: Error) => toast.error(e.message),
   });
   if (nivel < 4) return <p className="text-sm text-muted-foreground">Somente Administrador do módulo configura permissões.</p>;

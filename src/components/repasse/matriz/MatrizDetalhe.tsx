@@ -32,7 +32,7 @@ export function MatrizDetalhe({ v, onClose }: { v: VeiculoComMatriz | null; onCl
                     </tr>
                   );
                 })}
-                <tr className="border-t border-border font-semibold"><td className="py-1">Índice final</td><td /><td className="text-right">{m.nota ?? "—"} {m.classe && <Badge variant="outline">{m.classe}</Badge>}</td></tr>
+                <tr className="border-t border-border font-semibold"><td className="py-1">Índice final</td><td /><td className="text-right">{m.nota == null ? "—" : m.nota.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}{m.situacao === "REDISTRIBUIDA" && <span className="text-xs font-normal text-muted-foreground"> (redistribuída sem % FIPE: {m.nota_base} × 100/75)</span>} {m.classe && <Badge variant="outline">{m.classe}</Badge>}</td></tr>
               </tbody>
             </table>
             <div className="space-y-1">

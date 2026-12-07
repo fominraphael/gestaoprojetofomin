@@ -21,7 +21,14 @@ export interface DetalheVeiculoProps { veiculo: VeiculoCompleto | null; podeApro
 export function DetalheVeiculo({ veiculo: v, podeAprovar, onClose }: DetalheVeiculoProps) {
   const hist = useQuery({ queryKey: ["repasse", "historico", v?.id], queryFn: () => getHistoricoVeiculo(v!.id), enabled: !!v });
   const alertas = Array.isArray(v?.alertas) ? (v.alertas as string[]) : [];
-  const memC = (v?.memoria_classificacao ?? null) as { regra?: string | null; indicadores?: { campo: string; valor: number | null; pontos: number | null; peso: number }[] } | null;
+  const memC = (v?.memoria_classificacao ?? null) as {
+    regra?: string | null; situacao?: string; fator?: number | null; pontuacao_base?: number | null; calculado_em?: string;
+    indicador_ausente?: string | null; motivo_ausencia?: string | null;
+    indicadores?: unknown;
+  } | null;
+  const inds = Array.isArray(memC?.indicadores) ? (memC.indicadores as { campo: string; valor: number | null; pontos: number | null; peso: number; pendencia?: string | null }[]) : [];
+  const fmt = (n: number | null | undefined) => n == null ? "—" : n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const SIT: Record<string, string> = { COMPLETA: "Completa", REDISTRIBUIDA: "Redistribuída (sem % FIPE)", NAO_CALCULADA: "Não calculada" };
   return (
     <Sheet open={!!v} onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
@@ -42,9 +49,17 @@ export function DetalheVeiculo({ veiculo: v, podeAprovar, onClose }: DetalheVeic
             </Secao>
             <Secao titulo="Estratégia">
               <Item k="Classificação" v={v.classificacao_atual ? <Badge variant="outline">{v.classificacao_atual}</Badge> : "Sem regra ativa"} />
-              <Item k="Pontuação final" v={v.pontuacao_atual ?? "—"} />
+              <Item k="Pontuação final" v={fmt(v.pontuacao_atual)} />
+              {memC?.situacao && <Item k="Situação da classificação" v={SIT[memC.situacao] ?? memC.situacao} />}
+              {memC?.situacao === "REDISTRIBUIDA" && <>
+                <Item k="Indicador ausente" v={memC.indicador_ausente} />
+                <Item k="Motivo" v={memC.motivo_ausencia} />
+                <Item k="Pontuação dos 3 indicadores" v={fmt(memC.pontuacao_base)} />
+                <Item k="Fator aplicado" v={`× ${fmt(memC.fator)} (100 / 75)`} />
+              </>}
+              {memC?.calculado_em && <Item k="Calculado em" v={dataHora(memC.calculado_em)} />}
               {memC?.regra && <Item k="Regra aplicada" v={memC.regra} />}
-              {memC?.indicadores?.map((i) => <Item key={i.campo} k={`· ${i.campo} (peso ${i.peso})`} v={`${i.valor ?? "—"} → ${i.pontos ?? "—"} pts`} />)}
+              {inds.map((i) => <Item key={i.campo} k={`· ${i.campo} (máx. ${i.peso})`} v={i.pontos == null ? (i.pendencia ?? "—") : `${fmt(i.valor)} → ${fmt(i.pontos)} pts`} />)}
               <Item k="Preço sugerido" v={moeda(v.preco_sugerido_atual)} />
               {v.memoria_preco != null && <pre className="text-xs bg-muted rounded p-2 whitespace-pre-wrap">{JSON.stringify(v.memoria_preco, null, 2)}</pre>}
               <Item k="Preço aprovado" v={moeda(v.preco_aprovado_atual)} />

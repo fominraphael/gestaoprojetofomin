@@ -113,6 +113,13 @@
       "when": 1796417144759,
       "tag": "0015_repasse_matriz_importar_nome",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796652686529,
+      "tag": "0016_repasse_reprocessar_estoque",
+      "breakpoints": true
     }
   ]
 }
