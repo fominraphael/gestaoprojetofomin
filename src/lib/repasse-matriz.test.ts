@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CONFIG_PADRAO, calcularMatriz, diferencasSugeridas, classeDaNota, faixaKm, faixaParticipacao, montarIndices, pontuar, type RegraRegua,
+  CONFIG_PADRAO, calcularMatriz, diferencasSugeridas, classeDaNota, validarLimites, faixaKm, faixaParticipacao, montarIndices, pontuar, type RegraRegua,
 } from "./repasse-matriz";
 
 const todas = { vendas_lances: true, historico_aa: true, historico_fipe: true };
@@ -57,6 +57,15 @@ describe("matriz de repasse", () => {
     expect(classeDaNota(79.9)).toBe("B");
     expect(classeDaNota(70)).toBe("B");
     expect(classeDaNota(54.9)).toBe("D");
+  });
+  it("usa a pontuação mínima configurada por classe", () => {
+    const l = { A: 90, B: 75, C: 60 };
+    expect(classeDaNota(89.9, l)).toBe("B");
+    expect(classeDaNota(90, l)).toBe("A");
+    expect(classeDaNota(60, l)).toBe("C");
+    expect(classeDaNota(59.9, l)).toBe("D");
+    expect(validarLimites({ A: 70, B: 70, C: 55 })).not.toBeNull();
+    expect(validarLimites(l)).toBeNull();
   });
   it("faixas de participações do veículo", () => {
     expect(faixaParticipacao(5)).toBe("0-5");

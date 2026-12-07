@@ -1,7 +1,7 @@
 // Acesso a dados da Matriz de Repasse (cliente com RLS; escrita exige Gestor/Administrador).
 import { supabase } from "@/integrations/supabase/client";
 import {
-  ABA_BASE, CONFIG_PADRAO, chaveDuplicidade, colunasAusentes, lerLinhaBase,
+  ABA_BASE, CONFIG_PADRAO, validarLimites, chaveDuplicidade, colunasAusentes, lerLinhaBase,
   type BasesMatriz, type ConfigMatriz, type RegraRegua, type TipoBaseMatriz,
 } from "./repasse-matriz";
 
@@ -28,9 +28,12 @@ export async function getBasesMatriz(): Promise<BasesMatriz> {
 export async function getConfigMatriz(): Promise<ConfigMatriz> {
   const { data, error } = await supabase.from("repasse_matriz_config").select("configuracao").eq("id", 1).maybeSingle();
   if (error) throw error;
-  return { ...CONFIG_PADRAO, ...((data?.configuracao ?? {}) as Partial<ConfigMatriz>) };
+  const salva = (data?.configuracao ?? {}) as Partial<ConfigMatriz>;
+  return { ...CONFIG_PADRAO, ...salva, limites_classes: { ...CONFIG_PADRAO.limites_classes, ...(salva.limites_classes ?? {}) } };
 }
 export async function salvarConfigMatriz(cfg: ConfigMatriz) {
+  const erro = validarLimites(cfg.limites_classes);
+  if (erro) throw new Error(erro);
   const { data: u } = await supabase.auth.getUser();
   const { error } = await supabase.from("repasse_matriz_config").upsert(
     { id: 1, configuracao: cfg as never, atualizado_por: u.user?.id ?? null, atualizado_em: new Date().toISOString() },

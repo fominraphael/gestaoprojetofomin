@@ -28,6 +28,16 @@ export interface ConfigMatriz {
   estatistica_fipe: Estatistica | null;
   /** Coluna da planilha de estoque com as participações atuais do veículo: pendente (null). */
   campo_participacoes: string | null;
+  /** Pontuação mínima de cada classe (nota >= limite). D é o piso; abaixo de C cai em D. */
+  limites_classes: LimitesClasses;
+}
+export interface LimitesClasses { A: number; B: number; C: number }
+export const LIMITES_PADRAO: LimitesClasses = { A: 80, B: 70, C: 55 };
+/** Retorna mensagem de erro ou null; exige A > B > C >= 0. */
+export function validarLimites(l: LimitesClasses): string | null {
+  if (![l.A, l.B, l.C].every((x) => Number.isFinite(x) && x >= 0)) return "Informe pontuações válidas (números ≥ 0).";
+  if (!(l.A > l.B && l.B > l.C)) return "A pontuação mínima deve ser decrescente: A > B > C.";
+  return null;
 }
 export type ChaveIndicador = "lances" | "participacoes" | "vendas" | "fipe";
 export const CHAVES_INDICADOR: ChaveIndicador[] = ["lances", "participacoes", "vendas", "fipe"];
@@ -53,7 +63,7 @@ export const REGRAS_SUGERIDAS: Record<ChaveIndicador, FaixaPontos[]> = {
   ],
 };
 
-export const CONFIG_PADRAO: ConfigMatriz = { ...REGRAS_SUGERIDAS, estatistica_fipe: null, campo_participacoes: null };
+export const CONFIG_PADRAO: ConfigMatriz = { ...REGRAS_SUGERIDAS, estatistica_fipe: null, campo_participacoes: null, limites_classes: LIMITES_PADRAO };
 
 export function descreverFaixa(f: FaixaPontos): string {
   const n = (x: number) => x.toLocaleString("pt-BR");
@@ -129,10 +139,10 @@ export function pontuar(valor: number | null, faixas: readonly FaixaPontos[]): n
   return f ? f.pontos : null;
 }
 
-export function classeDaNota(nota: number): Classe {
-  if (nota >= 80) return "A";
-  if (nota >= 70) return "B";
-  if (nota >= 55) return "C";
+export function classeDaNota(nota: number, limites: LimitesClasses = LIMITES_PADRAO): Classe {
+  if (nota >= limites.A) return "A";
+  if (nota >= limites.B) return "B";
+  if (nota >= limites.C) return "C";
   return "D";
 }
 
@@ -419,7 +429,7 @@ export function calcularMatriz(
   const inds = [lances, participacoes, vendas, fipe];
   const pendencias = inds.map((i) => i.pendencia).filter((p): p is string => !!p);
   const nota = pendencias.length === 0 ? inds.reduce((s, i) => s + (i.pontos ?? 0), 0) : null;
-  const classe = nota == null ? null : classeDaNota(nota);
+  const classe = nota == null ? null : classeDaNota(nota, cfg.limites_classes ?? LIMITES_PADRAO);
 
   // Régua: participações atuais do próprio veículo (nunca a média do modelo).
   const pendencias_preco: string[] = [];

@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MAXIMOS, type ConfigMatriz, type FaixaPontos } from "@/lib/repasse-matriz";
+import { MAXIMOS, validarLimites, type ConfigMatriz, type FaixaPontos } from "@/lib/repasse-matriz";
 import { salvarConfigMatriz } from "@/lib/repasse-matriz-dados";
 import { MatrizPrevia } from "./MatrizPrevia";
 import { MatrizSugeridas } from "./MatrizSugeridas";
@@ -55,6 +55,7 @@ export function MatrizConfig({ pode }: { pode: boolean }) {
     onError: (e: Error) => toast.error(e.message),
   });
   if (!cfg || !data) return null;
+  const erroLimites = validarLimites(cfg.limites_classes);
   return (
     <div className="space-y-4" key={versao}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -88,10 +89,24 @@ export function MatrizConfig({ pode }: { pode: boolean }) {
           </Card>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">Classes fixas: A ≥ 80 · B ≥ 70 e &lt; 80 · C ≥ 55 e &lt; 70 · D &lt; 55.</p>
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Pontuação mínima por classe</CardTitle>
+          <CardDescription>Nota total de 0 a 100. A nota igual ao mínimo entra na classe. Abaixo do mínimo de C, o veículo fica D.</CardDescription></CardHeader>
+        <CardContent className="space-y-2">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {(["A", "B", "C"] as const).map((c) => (
+              <div key={c} className="space-y-1"><Label htmlFor={`lim-${c}`}>Classe {c} a partir de</Label>
+                <Input id={`lim-${c}`} inputMode="decimal" disabled={!pode} defaultValue={cfg.limites_classes[c]}
+                  onBlur={(e) => setCfg({ ...cfg, limites_classes: { ...cfg.limites_classes, [c]: num(e.target.value) ?? Number.NaN } })} /></div>
+            ))}
+            <div className="space-y-1"><Label>Classe D</Label><p className="h-9 flex items-center text-sm text-muted-foreground">abaixo de {cfg.limites_classes.C}</p></div>
+          </div>
+          {erroLimites && <p className="text-sm text-destructive" role="alert">{erroLimites}</p>}
+        </CardContent>
+      </Card>
       {pode && (
         <div className="flex gap-2">
-          <Button onClick={() => m.mutate(cfg)} disabled={m.isPending}>{m.isPending ? "Salvando…" : "Salvar configuração"}</Button>
+          <Button onClick={() => m.mutate(cfg)} disabled={m.isPending || !!erroLimites}>{m.isPending ? "Salvando…" : "Salvar configuração"}</Button>
           <Button variant="outline" onClick={() => { if (data) setCfg(data); setVersao((n) => n + 1); }}>Cancelar</Button>
         </div>
       )}
