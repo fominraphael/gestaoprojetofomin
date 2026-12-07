@@ -36,6 +36,13 @@ export async function salvarConfigMatriz(cfg: ConfigMatriz) {
     { id: 1, configuracao: cfg as never, atualizado_por: u.user?.id ?? null, atualizado_em: new Date().toISOString() },
   );
   if (error) throw new Error(error.message);
+  await gravarClassificacaoNoEstoque();
+}
+
+/** Grava no Estoque REPASSE a classe calculada pela Matriz (import dinâmico evita ciclo de módulos). */
+async function gravarClassificacaoNoEstoque() {
+  const { recalcularEstrategia } = await import("./repasse-dados");
+  await recalcularEstrategia();
 }
 
 export async function getRegua(): Promise<RegraRegua[]> {
@@ -105,5 +112,6 @@ export async function importarBaseMatriz(tipo: TipoBaseMatriz, file: File): Prom
     _tipo: tipo, _arquivo: file.name, _linhas: validos as never, _erros: erros.slice(0, 500) as never, _colunas: cabecalho,
   });
   if (error) throw new Error(error.message);
+  await gravarClassificacaoNoEstoque();
   return { registros: validos.length, erros, duplicados, aba: nome, periodo };
 }

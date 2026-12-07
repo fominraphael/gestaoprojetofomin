@@ -83,3 +83,13 @@ describe("matriz de repasse", () => {
     expect(r.preco_sugerido).toBeNull();
   });
 });
+
+describe("família de modelo (Vendas e Lances x estoque)", () => {
+  it("casa a versão completa com a família mais longa", async () => {
+    const { familiaModelo } = await import("./repasse-matriz");
+    const fam = ["COROLLA CROSS", "COROLLA"];
+    expect(familiaModelo("COROLLA XEI 2.0 FLEX 16V AUT.", fam)).toBe("COROLLA");
+    expect(familiaModelo("Corolla Cross XRE 2.0", fam)).toBe("COROLLA CROSS");
+    expect(familiaModelo("COROLLAX 1.0", fam)).toBe("COROLLAX 1.0");
+  });
+});

@@ -279,6 +279,18 @@ export interface IndicesMatriz {
   participacoesModelo: Map<string, { media: number; n: number }>;
   fipe: Map<string, number[]>;
   janela: JanelaMatriz;
+  /** Famílias de Vendas e Lances (ex.: "COROLLA CROSS"), da mais longa para a mais curta. */
+  familias: string[];
+}
+
+/**
+ * Vendas e Lances traz o modelo por família ("COROLLA"); o estoque e o Vendidos Base trazem a versão completa
+ * ("COROLLA XEI 2.0 FLEX 16V AUT."). Casa pela família mais longa que inicia o nome, em fronteira de palavra.
+ */
+export function familiaModelo(m: unknown, familias: readonly string[]): string | null {
+  const n = normalizarModelo(m);
+  if (!n) return null;
+  return familias.find((f) => n === f || n.startsWith(f + " ")) ?? n;
 }
 
 export const chaveFipe = (codigo: string, ano: number, fk: number) => `${codigo}|${ano}|${fk}`;
@@ -309,11 +321,15 @@ export function montarIndices(b: BasesMatriz, referencia: string = agoraSaoPaulo
     if (vendasLances.has(r.modelo)) modelosDuplicados.add(r.modelo);
     else vendasLances.set(r.modelo, { vendas: r.vendas, lances: r.lances });
   }
+  const familias = [...new Set([...vendasLances.keys()].map((k) => normalizarModelo(k)).filter((k): k is string => !!k))]
+    .sort((a, b) => b.length - a.length);
   const aaF = filtrarJanela(b.historico_aa, inicio, fim);
   const aa = new Map<string, { s: number; n: number }>();
   for (const r of aaF.dentro) {
-    const a = aa.get(r.modelo) ?? { s: 0, n: 0 };
-    a.s += r.qtd; a.n += 1; aa.set(r.modelo, a);
+    const fam = familiaModelo(r.modelo, familias);
+    if (!fam) continue;
+    const a = aa.get(fam) ?? { s: 0, n: 0 };
+    a.s += r.qtd; a.n += 1; aa.set(fam, a);
   }
   const participacoesModelo = new Map([...aa].map(([k, a]) => [k, { media: a.s / a.n, n: a.n }]));
   const fpF = filtrarJanela(b.historico_fipe, inicio, fim);
@@ -325,7 +341,7 @@ export function montarIndices(b: BasesMatriz, referencia: string = agoraSaoPaulo
     const l = fipe.get(k) ?? [];
     l.push(r.perc); fipe.set(k, l);
   }
-  return { vendasLances, modelosDuplicados, participacoesModelo, fipe, janela: { inicio, fim, historico_aa: aaF.cob, historico_fipe: fpF.cob } };
+  return { vendasLances, modelosDuplicados, participacoesModelo, fipe, familias, janela: { inicio, fim, historico_aa: aaF.cob, historico_fipe: fpF.cob } };
 }
 
 export function estatistica(valores: readonly number[], tipo: Estatistica): number | null {
@@ -361,7 +377,7 @@ export function calcularMatriz(
   v: VeiculoMatriz, idx: IndicesMatriz, cfg: ConfigMatriz, regua: readonly RegraRegua[],
   basesCarregadas: Readonly<Record<TipoBaseMatriz, boolean>>,
 ): ResultadoMatriz {
-  const modelo = normalizarModelo(v.modelo);
+  const modelo = familiaModelo(v.modelo, idx.familias);
   const duplicado = !!modelo && idx.modelosDuplicados.has(modelo);
   const vl = modelo && !duplicado ? idx.vendasLances.get(modelo) : undefined;
   const semVL = !basesCarregadas.vendas_lances ? "Base Vendas e Lances não importada" : !modelo ? "Veículo sem modelo"

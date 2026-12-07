@@ -1,9 +1,11 @@
 // Acesso a dados do módulo REPASSE (cliente com RLS do usuário).
 import { supabase } from "@/integrations/supabase/client";
 import {
-  calcularPreco, classificar, lerCampo, mapearLinhaEstoque, normalizarPlaca,
-  type ConfigClassificacao, type ConfigPreco, type TipoBase, type VeiculoRepasse,
+  calcularPreco, lerCampo, mapearLinhaEstoque, normalizarPlaca,
+  type ConfigPreco, type TipoBase, type VeiculoRepasse,
 } from "./repasse";
+import { calcularMatriz, montarIndices, type ResultadoMatriz, type TipoBaseMatriz } from "./repasse-matriz";
+import { getBasesMatriz, getConfigMatriz, getRegua } from "./repasse-matriz-dados";
 
 export type VeiculoCompleto = VeiculoRepasse & {
   chassi_resumido: string | null; valor_custo: number | null; bases_encontradas: string[];
@@ -84,20 +86,37 @@ export async function getRegrasAtivas() {
   return { classificacao: c.data, preco: p.data };
 }
 
-/** Aplica as regras ativas a todo o estoque atual e grava histórico das mudanças. */
+/** Classe/pontuação vêm da Matriz de Repasse (mesmo cálculo da aba Matriz); o preço segue a regra de preço ativa. */
+export function classificarPelaMatriz(m: ResultadoMatriz) {
+  return {
+    classe: m.classe, pontuacao: m.nota,
+    memoria: { lances: m.lances, participacoes: m.participacoes, vendas: m.vendas, fipe: m.fipe, pendencias: m.pendencias },
+    falha: m.classe ? null : (m.pendencias[0] ?? "Pendente de dados"),
+  };
+}
+
+/** Aplica Matriz (classe) e regra de preço ativa a todo o estoque atual e grava histórico das mudanças. */
 export async function recalcularEstrategia(): Promise<number> {
-  const [{ classificacao, preco }, veiculos] = await Promise.all([getRegrasAtivas(), getVeiculosRepasse()]);
-  const cfgC = (classificacao?.configuracao ?? null) as ConfigClassificacao | null;
+  const [{ preco }, veiculos, bases, cfgM, regua] = await Promise.all([
+    getRegrasAtivas(), getVeiculosRepasse(), getBasesMatriz(), getConfigMatriz(), getRegua(),
+  ]);
+  const idx = montarIndices(bases);
+  const carregadas: Record<TipoBaseMatriz, boolean> = {
+    vendas_lances: bases.vendas_lances.length > 0,
+    historico_aa: bases.historico_aa.length > 0,
+    historico_fipe: bases.historico_fipe.length > 0,
+  };
   const cfgP = (preco?.configuracao ?? null) as ConfigPreco | null;
   const itens = veiculos.map((v) => {
-    const c = classificar(v, cfgC);
+    const ve = v as VeiculoCompleto & { dados_estoque?: Record<string, unknown> | null };
+    const c = classificarPelaMatriz(calcularMatriz({ ...ve, dados_estoque: ve.dados_estoque ?? null }, idx, cfgM, regua, carregadas));
     const p = calcularPreco(v, c.classe, cfgP);
     return {
-      veiculo_id: v.id, regra_classificacao_id: classificacao?.id ?? null, classe: c.classe, pontuacao: c.pontuacao,
-      memoria_classificacao: { regra: classificacao ? `${classificacao.nome} v${classificacao.versao}` : null, indicadores: c.memoria },
+      veiculo_id: v.id, regra_classificacao_id: null, classe: c.classe, pontuacao: c.pontuacao,
+      memoria_classificacao: { regra: "Matriz de Repasse", indicadores: c.memoria },
       regra_preco_id: preco?.id ?? null, preco_calculado: p.preco_calculado, preco_sugerido: p.preco_sugerido,
       memoria_preco: { regra: preco ? `${preco.nome} v${preco.versao}` : null, ...p.memoria },
-      falha: cfgC || cfgP ? (c.falha ?? p.falha ?? null) : null,
+      falha: c.falha ?? (cfgP ? (p.falha ?? null) : null),
     };
   });
   let total = 0;
