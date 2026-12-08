@@ -822,7 +822,7 @@ export function AdminUsuariosPage() {
       existingUsers.map((u) => [u.username.toLowerCase().trim(), u]),
     );
 
-    const MODULE_IDS = ["gestao", "documentos", "toyota", "compras", "rotina", "estoque-matriz", "preparacao-anuncios"];
+    const MODULE_IDS = ["gestao", "documentos", "toyota", "compras", "rotina", "estoque-matriz", "preparacao-anuncios", "gestao-repasse"];
 
     const results = { created: 0, updated: 0, failed: 0, errors: [] as string[] };
 
@@ -858,6 +858,7 @@ export function AdminUsuariosPage() {
         compras: ["compras", "purchases", "seminovos"],
         rotina: ["rotina", "routine", "tarefas", "gestão de rotina"],
         "preparacao-anuncios": ["preparacao", "preparação", "pendências preparação", "anuncios"],
+        "gestao-repasse": ["repasse", "gestão repasse", "gestao repasse", "gestao-repasse"],
         "estoque-matriz": ["estoque matriz", "analise de estoque", "análise de estoque", "estoque-matriz", "estoque_matriz"],
       };
       for (const [modId, aliases] of Object.entries(moduleAliases)) {
@@ -1426,6 +1427,7 @@ export function AdminUsuariosPage() {
                         { key: "rotina", label: "Gestão de Rotina" },
                         { key: "estoque-matriz", label: "Análise de Estoque - Matriz" },
                         { key: "preparacao-anuncios", label: "Pendências Preparação/Anúncios" },
+                        { key: "gestao-repasse", label: "Gestão de Estoque REPASSE" },
                       ].map(({ key, label }) => (
                         <label
                           key={key}
@@ -1736,6 +1738,7 @@ export function AdminUsuariosPage() {
                           { key: "rotina", label: "Gestão de Rotina" },
                           { key: "estoque-matriz", label: "Análise de Estoque - Matriz" },
                         { key: "preparacao-anuncios", label: "Pendências Preparação/Anúncios" },
+                        { key: "gestao-repasse", label: "Gestão de Estoque REPASSE" },
                         ].map(({ key, label }) => (
                           <label
                             key={key}
@@ -2215,6 +2218,7 @@ export function AdminUsuariosPage() {
                     { id: "rotina", label: "Gestão de Rotina" },
                     { id: "estoque-matriz", label: "Análise de Estoque - Matriz" },
                     { id: "preparacao-anuncios", label: "Pendências Preparação/Anúncios" },
+                        { id: "gestao-repasse", label: "Gestão de Estoque REPASSE" },
                   ].map((mod) => (
                     <label
                       key={mod.id}
