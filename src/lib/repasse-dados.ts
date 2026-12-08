@@ -1,8 +1,8 @@
 // Acesso a dados do módulo REPASSE (cliente com RLS do usuário).
 import { supabase } from "@/integrations/supabase/client";
 import {
-  arredondar500, lerCampo, mapearLinhaEstoque, normalizarPlaca,
-  type TipoBase, type VeiculoRepasse,
+  arredondar500, finalidadeRepasse, lerCampo, lerParticipacoes, lerValorInicial, linhasDaMatriz, mapearLinhaEstoque,
+  normalizarPlaca, terminaEm500, type TipoBase, type VeiculoRepasse,
 } from "./repasse";
 import { calcularMatriz, montarIndices, type ResultadoMatriz, type TipoBaseMatriz } from "./repasse-matriz";
 import { getBasesMatriz, getConfigMatriz, getRegua } from "./repasse-matriz-dados";
@@ -12,7 +12,15 @@ export type VeiculoCompleto = VeiculoRepasse & {
   alertas: unknown; pontuacao_atual: number | null; memoria_classificacao: unknown; memoria_preco: unknown;
   aprovado_por_nome: string | null; aprovado_em: string | null; anunciado_por_nome: string | null;
   atualizado_em: string; finalidade: string | null; origem: string | null; classificacao_origem: string | null;
+  acao_origem: string | null; status_estoque: string | null; participacoes_atuais: number | null;
+  participacoes_invalida: boolean; valor_anunciado_aa: number | null; fotos_qtd: number | null;
+  alertas_ativos: AlertaRepasse[]; tipos_alerta: string[];
 };
+
+export interface AlertaRepasse {
+  id: string; veiculo_id: string; placa: string; tipo: string; detalhe: string | null; criado_em: string;
+  ciente_em: string | null; ciente_por_nome: string | null; ciente_observacao: string | null;
+}
 
 export async function getNivelRepasse(): Promise<number> {
   const { data, error } = await supabase.rpc("repasse_nivel");
@@ -29,7 +37,27 @@ export async function getVeiculosRepasse(): Promise<VeiculoCompleto[]> {
     todos.push(...((data ?? []) as unknown as VeiculoCompleto[]));
     if (!data || data.length < 1000) break;
   }
+  const alertas: AlertaRepasse[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await supabase.from("repasse_alertas")
+      .select("id, veiculo_id, placa, tipo, detalhe, criado_em, ciente_em, ciente_por_nome, ciente_observacao")
+      .eq("ativo", true).order("criado_em").range(de, de + 999);
+    if (error) throw error;
+    alertas.push(...((data ?? []) as AlertaRepasse[]));
+    if (!data || data.length < 1000) break;
+  }
+  const porVeiculo = new Map<string, AlertaRepasse[]>();
+  for (const a of alertas) porVeiculo.set(a.veiculo_id, [...(porVeiculo.get(a.veiculo_id) ?? []), a]);
+  for (const v of todos) {
+    v.alertas_ativos = porVeiculo.get(v.id) ?? [];
+    v.tipos_alerta = v.alertas_ativos.map((a) => a.tipo);
+  }
   return todos;
+}
+
+export async function marcarAlertaCiente(id: string, observacao: string) {
+  const { error } = await supabase.rpc("repasse_alerta_ciente", { _id: id, _observacao: observacao });
+  if (error) throw new Error(error.message);
 }
 
 export async function getHistoricoVeiculo(id: string) {
@@ -44,16 +72,27 @@ export async function getHistoricoVeiculo(id: string) {
 }
 
 /** Lê a planilha e envia à importação transacional do banco. */
-export async function importarBase(tipo: TipoBase, file: File, referencia: string | null): Promise<string> {
+export interface ResultadoImportacao { id: string; avisos: string[] }
+
+export async function importarBase(tipo: TipoBase, file: File, referencia: string | null): Promise<ResultadoImportacao> {
   const XLSX = await import("xlsx");
   let linhas: Record<string, unknown>[] = [];
+  const avisos: string[] = [];
   try {
+    // Aceita .xlsx e exportações HTML com extensão .xls; sempre a primeira aba, sem depender do nome.
     const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
     const nome = wb.SheetNames[0];
     const ws = nome ? wb.Sheets[nome] : undefined;
     if (!ws) throw new Error("Planilha sem abas");
-    linhas = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: null, raw: true });
-    if (linhas.length === 0) throw new Error("Planilha vazia");
+    linhas = linhasDaMatriz(XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: null, raw: true }));
+    if (linhas.length === 0) throw new Error("Planilha vazia ou sem coluna Placa");
+    if (tipo === "estoque") {
+      const fora = linhas.filter((l) => !finalidadeRepasse(l));
+      if (fora.length) {
+        avisos.push(`${fora.length} linha(s) ignorada(s) por finalidade diferente de REPASSE`);
+        linhas = linhas.filter(finalidadeRepasse);
+      }
+    }
     const payload = linhas.map((l) => {
       const placa = lerCampo(l, ["Placa"]);
       const dados: Record<string, unknown> = {};
@@ -61,14 +100,21 @@ export async function importarBase(tipo: TipoBase, file: File, referencia: strin
       if (tipo === "estoque") return { placa: placa == null ? null : String(placa), dados, campos: mapearLinhaEstoque(l) };
       const chassi = lerCampo(l, ["Chassi"]);
       if (chassi) dados["__chassi"] = String(chassi).trim().toUpperCase();
+      if (tipo === "oferta" || tipo === "ativos") {
+        dados["__participacoes"] = lerParticipacoes(l);
+        const vi = lerValorInicial(l);
+        if (tipo === "oferta" && vi != null) dados["__valor_inicial"] = String(vi);
+      }
       return { placa: placa == null ? null : String(placa), dados };
     });
     const { data, error } = await supabase.rpc("repasse_importar", {
       _tipo: tipo, _arquivo: file.name, _referencia: (referencia ?? null) as never, _linhas: payload as never,
+      _mensagens: avisos as never,
     });
     if (error) throw new Error(error.message);
-    if (tipo === "estoque") await recalcularEstrategia();
-    return String(data);
+    // Participações de Em Oferta/Ativos e Vendidos mudam a faixa da régua: recalcula em qualquer base.
+    await recalcularEstrategia();
+    return { id: String(data), avisos };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     await supabase.rpc("repasse_registrar_falha", { _tipo: tipo, _arquivo: file.name, _mensagem: msg, _linhas: linhas.length });
@@ -202,6 +248,29 @@ export async function recalcularEstrategia(): Promise<ResumoReprocessamento> {
 export async function aprovarPreco(veiculoId: string, preco: number) {
   const { error } = await supabase.rpc("repasse_aprovar_preco", { _veiculo_id: veiculoId, _preco: preco });
   if (error) throw new Error(error.message);
+}
+
+export interface ItemLote { id: string; placa: string; preco: number | null }
+export interface RecusaLote { placa: string; motivo: string }
+
+/** Validação linha a linha antes de enviar (o banco revalida). */
+export function validarItemLote(i: ItemLote): string | null {
+  if (i.preco == null) return "Sem valor sugerido ou informado";
+  if (!terminaEm500(i.preco)) return "O preço deve terminar em R$ 500,00";
+  return null;
+}
+
+/** Aprova as linhas válidas e devolve as recusadas com o motivo. */
+export async function aprovarLote(itens: ItemLote[]): Promise<{ aprovados: number; recusados: RecusaLote[] }> {
+  const recusados: RecusaLote[] = [];
+  let aprovados = 0;
+  for (const i of itens) {
+    const motivo = validarItemLote(i);
+    if (motivo) { recusados.push({ placa: i.placa, motivo }); continue; }
+    try { await aprovarPreco(i.id, i.preco as number); aprovados++; }
+    catch (e) { recusados.push({ placa: i.placa, motivo: e instanceof Error ? e.message : String(e) }); }
+  }
+  return { aprovados, recusados };
 }
 export async function marcarAnunciado(veiculoId: string) {
   const { error } = await supabase.rpc("repasse_marcar_anunciado", { _veiculo_id: veiculoId });

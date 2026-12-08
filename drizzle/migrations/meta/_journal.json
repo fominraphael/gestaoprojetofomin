@@ -120,6 +120,13 @@
       "when": 1796652686529,
       "tag": "0016_repasse_reprocessar_estoque",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796759893529,
+      "tag": "0017_repasse_v4_participacoes_alertas",
+      "breakpoints": true
     }
   ]
 }

@@ -79,35 +79,100 @@ export interface CamposEstoque {
   custo_total: number | null; valor_custo: number | null; valor_anunciado: number | null;
   fipe: number | null; perc_fipe: number | null; codigo_fipe: string | null; fotos_qtd: number | null;
   leads_60: number | null; classificacao: string | null; chassi: string | null; chassi_resumido: string | null;
-  acao: string | null; finalidade: string | null; origem: string | null;
+  acao: string | null; finalidade: string | null; origem: string | null; status_estoque: string | null;
 }
 
 export function mapearLinhaEstoque(l: Record<string, unknown>): CamposEstoque {
   const int = (v: unknown) => { const n = parseNumero(v); return n == null ? null : Math.round(n); };
   return {
     regional: texto(lerCampo(l, ["Regional"])),
-    loja: texto(lerCampo(l, ["Loja"])),
+    loja: texto(lerCampo(l, ["Filial", "Loja"])),
     modelo: texto(lerCampo(l, ["Modelo"])),
-    ano_modelo: texto(lerCampo(l, ["Ano/Mod", "Ano Modelo", "Ano/Modelo"])),
+    // Nova planilha: AnoModelo (Fab/Mod "2019/2020" não é usado).
+    ano_modelo: texto(lerCampo(l, ["AnoModelo"])) ?? texto(lerCampo(l, ["Ano/Mod", "Ano/Modelo"])),
     cor: texto(lerCampo(l, ["Cor"])),
     km: parseNumero(lerCampo(l, ["Km", "Quilometragem"])),
     combustivel: texto(lerCampo(l, ["Combustivel", "Combustível"])),
     dias_estoque: int(lerCampo(l, ["Dias Em Estoque", "Dias Estoque"])),
-    custo_total: parseNumero(lerCampo(l, ["Custo Total"])),
+    // "Custo Total Final" na nova planilha; "C. TOTAL" é outro valor e não é usado.
+    custo_total: parseNumero(lerCampo(l, ["Custo Total Final"]) ?? lerCampo(l, ["Custo Total"])),
     valor_custo: parseNumero(lerCampo(l, ["Valor Custo"])),
     valor_anunciado: parseNumero(lerCampo(l, ["Valor Anunciado"])),
-    fipe: parseNumero(lerCampo(l, ["Fipe"])),
-    perc_fipe: parseNumero(lerCampo(l, ["% Fipe", "Perc Fipe"])),
+    fipe: parseNumero(lerCampo(l, ["FIPE ATUAL"]) ?? lerCampo(l, ["Fipe"])),
+    perc_fipe: percFipe(l),
     codigo_fipe: texto(lerCampo(l, ["Codigo Fipe", "Código Fipe"])),
-    fotos_qtd: int(lerCampo(l, ["Fotos (QNT)", "Fotos"])),
+    fotos_qtd: int(lerCampo(l, ["QuantidadeDeFotos", "Fotos (QNT)", "Fotos"])),
     leads_60: int(lerCampo(l, ["Leads 60 Dias"])),
     classificacao: texto(lerCampo(l, ["Classificação", "Classificacao"])),
     chassi: texto(lerCampo(l, ["Chassi"]))?.toUpperCase() ?? null,
     chassi_resumido: texto(lerCampo(l, ["ChassiResumido", "Chassi Resumido"])),
-    acao: texto(lerCampo(l, ["Ação", "Acao"])),
+    acao: texto(lerCampo(l, ["AcaoVarejo", "Ação", "Acao"])),
     finalidade: texto(lerCampo(l, ["Finalidade"])),
     origem: texto(lerCampo(l, ["Origem"])),
+    status_estoque: texto(lerCampo(l, ["Status"]))?.replace(/\s+/g, " ") ?? null,
   };
+}
+
+/** % FIPE = Valor Anunciado ÷ FIPE ATUAL × 100 (anunciado 0 → 0); planilha antiga traz a coluna pronta. */
+function percFipe(l: Record<string, unknown>): number | null {
+  const pronto = parseNumero(lerCampo(l, ["% Fipe", "Perc Fipe"]));
+  if (pronto != null) return pronto;
+  const an = parseNumero(lerCampo(l, ["Valor Anunciado"]));
+  const fp = parseNumero(lerCampo(l, ["FIPE ATUAL"]) ?? lerCampo(l, ["Fipe"]));
+  if (an == null || fp == null || fp <= 0) return null;
+  return an === 0 ? 0 : Math.round((an / fp) * 10000) / 100;
+}
+
+// ---------------- Leitura das planilhas (v4) ----------------
+
+/** Rodapés "Total Veículos: N" / "Total Valor de Compra: R$ …" não são veículos. */
+export function linhaRodape(l: Record<string, unknown>): boolean {
+  return Object.values(l).some((v) => typeof v === "string" && /^\s*total\b/i.test(v));
+}
+
+/**
+ * Converte a matriz da planilha em objetos: localiza a linha de cabeçalho que contém "Placa"
+ * (exportações HTML podem ter títulos acima), apara espaços de cabeçalhos e valores e descarta rodapés.
+ */
+export function linhasDaMatriz(matriz: readonly unknown[][]): Record<string, unknown>[] {
+  const iCab = matriz.findIndex((r) => r.some((c) => typeof c === "string" && normalizarCabecalho(c) === "placa"));
+  if (iCab < 0) return [];
+  const cab = (matriz[iCab] ?? []).map((c) => (c == null ? "" : String(c).trim()));
+  const out: Record<string, unknown>[] = [];
+  for (const linha of matriz.slice(iCab + 1)) {
+    const o: Record<string, unknown> = {};
+    let vazia = true;
+    cab.forEach((h, i) => {
+      if (!h) return;
+      let v = linha[i] ?? null;
+      if (typeof v === "string") { v = v.trim(); if (v === "") v = null; }
+      if (v != null) vazia = false;
+      o[h] = v;
+    });
+    if (!vazia && !linhaRodape(o)) out.push(o);
+  }
+  return out;
+}
+
+/** "Qtde Part. Avaliações": inteiro ≥ 0 em texto, ou "INVALIDA" para vazio/não numérico. */
+export function lerParticipacoes(l: Record<string, unknown>): string {
+  const bruto = lerCampo(l, ["Qtde Part. Avaliações", "Qtde Part Avaliacoes"]);
+  const s = bruto == null ? "" : String(bruto).trim();
+  if (!/^\d+([.,]0+)?$/.test(s)) return "INVALIDA";
+  return String(parseInt(s, 10));
+}
+
+/** "Valor Inicial Cadastro" usa ponto decimal (52500.00); 0 ou vazio → null. */
+export function lerValorInicial(l: Record<string, unknown>): number | null {
+  const b = lerCampo(l, ["Valor Inicial Cadastro"]);
+  const n = typeof b === "number" ? b : b == null ? NaN : Number(String(b).trim().replace(/[R$\s]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Estoque diário vem só com REPASSE; outra finalidade é ignorada e informada no resumo. */
+export function finalidadeRepasse(l: Record<string, unknown>): boolean {
+  const f = lerCampo(l, ["Finalidade"]);
+  return f == null || String(f).trim() === "" || String(f).trim().toUpperCase() === "REPASSE";
 }
 
 // ---------------- Classificação parametrizável ----------------
@@ -214,17 +279,29 @@ export interface VeiculoRepasse extends DadosVeiculo {
   preco_sugerido_atual: number | null; preco_aprovado_atual: number | null;
   situacao_preco: SituacaoPreco; situacao_anuncio: SituacaoAnuncio;
   anunciado_em: string | null; ultima_importacao_em: string | null;
+  status_estoque?: string | null; participacoes_atuais?: number | null; valor_anunciado_aa?: number | null;
+  /** Tipos de alertas ativos (preenchido na leitura). */
+  tipos_alerta?: string[];
 }
+
+export const TIPOS_ALERTA: { id: string; label: string }[] = [
+  { id: "participacoes_divergentes", label: "Participações divergentes entre Em Oferta e Ativos" },
+  { id: "vendido_voltou_ativos", label: "Vendido e voltou para Ativos" },
+  { id: "vendido_status_estoque", label: "Vendido com Status Estoque diferente de Em Pedido" },
+];
+export const labelAlerta = (t: string) => TIPOS_ALERTA.find((x) => x.id === t)?.label ?? t;
 
 export interface FiltrosRepasse {
   regional: string[]; loja: string[]; classe: string[]; status: string[];
   diasMin: number | null; diasMax: number | null;
   modelo: string[]; ano: string[]; combustivel: string[];
   situacaoPreco: string[]; situacaoAnuncio: string[]; busca: string;
+  statusEstoque: string[]; comAlerta: boolean; tipoAlerta: string[];
 }
 export const FILTROS_VAZIOS: FiltrosRepasse = {
   regional: [], loja: [], classe: [], status: [], diasMin: null, diasMax: null,
   modelo: [], ano: [], combustivel: [], situacaoPreco: [], situacaoAnuncio: [], busca: "",
+  statusEstoque: [], comAlerta: false, tipoAlerta: [],
 };
 
 const inclui = (sel: string[], v: string | null) => sel.length === 0 || sel.includes(v ?? "—");
@@ -237,7 +314,9 @@ export function filtrarVeiculos<T extends VeiculoRepasse>(lista: readonly T[], f
     inclui(f.regional, v.regional) && inclui(f.loja, v.loja) && inclui(f.classe, v.classificacao_atual) &&
     inclui(f.status, v.status_atual) && inclui(f.modelo, v.modelo) && inclui(f.ano, v.ano_modelo) &&
     inclui(f.combustivel, v.combustivel) && inclui(f.situacaoPreco, v.situacao_preco) &&
-    inclui(f.situacaoAnuncio, v.situacao_anuncio) &&
+    inclui(f.situacaoAnuncio, v.situacao_anuncio) && inclui(f.statusEstoque, v.status_estoque ?? null) &&
+    (!f.comAlerta || (v.tipos_alerta?.length ?? 0) > 0) &&
+    (f.tipoAlerta.length === 0 || (v.tipos_alerta ?? []).some((t) => f.tipoAlerta.includes(t))) &&
     (f.diasMin == null || (v.dias_estoque ?? -1) >= f.diasMin) &&
     (f.diasMax == null || (v.dias_estoque != null && v.dias_estoque <= f.diasMax)) &&
     (!q || (qPlaca !== "" && v.placa.includes(qPlaca)) || (v.modelo ?? "").toUpperCase().includes(q) || (v.chassi ?? "").toUpperCase().includes(q)),

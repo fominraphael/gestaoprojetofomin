@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { ValorOrdenavel } from "@/lib/ordenacao";
 import type { VeiculoCompleto } from "@/lib/repasse-dados";
+import { AlertaSelo } from "./AlertaSelo";
 import { dataHora, moeda, numero } from "./formatos";
 
 export interface ColunaRepasse {
@@ -21,8 +22,10 @@ export function StatusBadge({ status }: { status: string }) {
 export const COLUNAS: ColunaRepasse[] = [
   { key: "placa", label: "Placa", fixa: true, valor: (v) => v.placa, render: (v) => <span className="font-mono font-semibold">{v.placa}</span> },
   { key: "modelo", label: "Modelo", fixa: true, valor: (v) => v.modelo },
-  { key: "status_atual", label: "Status", fixa: true, valor: (v) => v.status_atual, render: (v) => <StatusBadge status={v.status_atual} /> },
+  { key: "alertas", label: "Alertas", fixa: true, valor: (v) => v.alertas_ativos?.length ?? 0, render: (v) => <AlertaSelo v={v} /> },
+  { key: "status_atual", label: "Status AA", fixa: true, valor: (v) => v.status_atual, render: (v) => <StatusBadge status={v.status_atual} /> },
   { key: "classificacao_atual", label: "Classe", fixa: true, valor: (v) => v.classificacao_atual, render: (v) => v.classificacao_atual ? <Badge variant="outline">{v.classificacao_atual}</Badge> : "—" },
+  { key: "status_estoque", label: "Status Estoque", valor: (v) => v.status_estoque },
   { key: "regional", label: "Regional", valor: (v) => v.regional },
   { key: "loja", label: "Loja", valor: (v) => v.loja },
   { key: "ano_modelo", label: "Ano/Modelo", valor: (v) => v.ano_modelo },
@@ -33,6 +36,8 @@ export const COLUNAS: ColunaRepasse[] = [
   { key: "custo_total", label: "Custo total", direita: true, valor: (v) => v.custo_total, render: (v) => moeda(v.custo_total) },
   { key: "fipe", label: "FIPE", direita: true, valor: (v) => v.fipe, render: (v) => moeda(v.fipe) },
   { key: "perc_fipe", label: "% FIPE", direita: true, valor: (v) => v.perc_fipe, render: (v) => (v.perc_fipe == null ? "—" : `${numero(v.perc_fipe)}%`) },
+  { key: "participacoes_atuais", label: "Participações", direita: true, valor: (v) => v.participacoes_atuais, render: (v) => (v.participacoes_invalida ? "Inválida" : numero(v.participacoes_atuais)) },
+  { key: "valor_anunciado_aa", label: "Valor Anunciado AA", direita: true, valor: (v) => v.valor_anunciado_aa, render: (v) => (v.valor_anunciado_aa ? moeda(v.valor_anunciado_aa) : "") },
   { key: "preco_sugerido_atual", label: "Preço sugerido", direita: true, valor: (v) => v.preco_sugerido_atual, render: (v) => moeda(v.preco_sugerido_atual) },
   { key: "preco_aprovado_atual", label: "Preço aprovado", direita: true, valor: (v) => v.preco_aprovado_atual, render: (v) => moeda(v.preco_aprovado_atual) },
   { key: "situacao_preco", label: "Situação preço", valor: (v) => v.situacao_preco },

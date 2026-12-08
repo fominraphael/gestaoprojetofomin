@@ -372,6 +372,8 @@ export function estatistica(valores: readonly number[], tipo: Estatistica): numb
 export interface VeiculoMatriz {
   modelo: string | null; codigo_fipe: string | null; ano_modelo: string | null; km: number | null;
   custo_total: number | null; fipe: number | null; dados_estoque: Record<string, unknown> | null;
+  /** Qtde Part. Avaliações gravada no cruzamento (Em Oferta > Ativos > 0). Ausente = usa campo_participacoes legado. */
+  participacoes_atuais?: number | null; participacoes_invalida?: boolean;
 }
 export type SituacaoClassificacao = "COMPLETA" | "REDISTRIBUIDA" | "NAO_CALCULADA";
 export const LABEL_SITUACAO: Record<SituacaoClassificacao, string> = {
@@ -462,7 +464,11 @@ export function calcularMatriz(
   const pendencias_preco: string[] = [];
   const alertas: string[] = [];
   let participacoes_atuais: number | null = null;
-  if (!cfg.campo_participacoes) pendencias_preco.push("Origem das participações atuais do veículo não definida");
+  if (v.participacoes_atuais !== undefined || v.participacoes_invalida !== undefined) {
+    // Fonte oficial (v4): Qtde Part. Avaliações das planilhas Em Oferta / Ativos; fora das duas = 0.
+    participacoes_atuais = v.participacoes_invalida ? null : (v.participacoes_atuais ?? 0);
+    if (participacoes_atuais == null) pendencias_preco.push("Qtde Part. Avaliações vazia ou inválida na planilha");
+  } else if (!cfg.campo_participacoes) pendencias_preco.push("Origem das participações atuais do veículo não definida");
   else {
     const bruto = v.dados_estoque ? lerCampo(v.dados_estoque, [cfg.campo_participacoes]) : undefined;
     participacoes_atuais = parseNumero(bruto);

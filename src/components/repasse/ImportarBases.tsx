@@ -21,7 +21,7 @@ function AreaImportacao({ tipo, label, descricao, pode }: { tipo: TipoBase; labe
   const [ref, setRef] = useState("");
   const m = useMutation({
     mutationFn: () => importarBase(tipo, file!, ref || null),
-    onSuccess: () => { toast.success(`${label} importada`); setFile(null); qc.invalidateQueries({ queryKey: ["repasse"] }); },
+    onSuccess: (r) => { toast.success(`${label} importada`, r.avisos.length ? { description: r.avisos.join(" · ") } : undefined); setFile(null); qc.invalidateQueries({ queryKey: ["repasse"] }); },
     onError: (e: Error) => { toast.error(`Falha: ${e.message}`); qc.invalidateQueries({ queryKey: ["repasse", "importacoes"] }); },
   });
   return (

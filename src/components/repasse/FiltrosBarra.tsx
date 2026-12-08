@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CLASSES, SITUACOES_ANUNCIO, SITUACOES_PRECO, STATUS_LISTA, type FiltrosRepasse, FILTROS_VAZIOS } from "@/lib/repasse";
+import { CLASSES, SITUACOES_ANUNCIO, SITUACOES_PRECO, STATUS_LISTA, TIPOS_ALERTA, type FiltrosRepasse, FILTROS_VAZIOS } from "@/lib/repasse";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { VeiculoCompleto } from "@/lib/repasse-dados";
 import { MultiSelect } from "./MultiSelect";
 
@@ -17,7 +18,11 @@ export function FiltrosBarra({ veiculos, f, onChange, ocultarAnuncio }: FiltrosB
       <MultiSelect label="Regional" opcoes={unicos(veiculos.map((v) => v.regional))} valor={f.regional} onChange={(v) => set("regional", v)} />
       <MultiSelect label="Loja" opcoes={unicos(veiculos.map((v) => v.loja))} valor={f.loja} onChange={(v) => set("loja", v)} />
       <MultiSelect label="Classificação" opcoes={[...CLASSES, "—"]} valor={f.classe} onChange={(v) => set("classe", v)} />
-      <MultiSelect label="Status" opcoes={STATUS_LISTA} valor={f.status} onChange={(v) => set("status", v)} />
+      <MultiSelect label="Status AA" opcoes={STATUS_LISTA} valor={f.status} onChange={(v) => set("status", v)} />
+      <MultiSelect label="Status Estoque" opcoes={unicos(veiculos.map((v) => v.status_estoque))} valor={f.statusEstoque} onChange={(v) => set("statusEstoque", v)} />
+      <MultiSelect label="Tipo de alerta" opcoes={TIPOS_ALERTA.map((t) => t.label)} valor={f.tipoAlerta.map((id) => TIPOS_ALERTA.find((t) => t.id === id)?.label ?? id)}
+        onChange={(v) => set("tipoAlerta", v.map((l) => TIPOS_ALERTA.find((t) => t.label === l)?.id ?? l))} />
+      <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={f.comAlerta} onCheckedChange={(c) => set("comAlerta", c === true)} />Com alerta</label>
       <MultiSelect label="Modelo" opcoes={unicos(veiculos.map((v) => v.modelo))} valor={f.modelo} onChange={(v) => set("modelo", v)} />
       <MultiSelect label="Ano/Modelo" opcoes={unicos(veiculos.map((v) => v.ano_modelo))} valor={f.ano} onChange={(v) => set("ano", v)} />
       <MultiSelect label="Combustível" opcoes={unicos(veiculos.map((v) => v.combustivel))} valor={f.combustivel} onChange={(v) => set("combustivel", v)} />

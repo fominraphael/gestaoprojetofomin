@@ -2116,6 +2116,63 @@ export type Database = {
         }
         Relationships: []
       }
+      repasse_alertas: {
+        Row: {
+          ativo: boolean
+          chave: string
+          ciente_em: string | null
+          ciente_observacao: string | null
+          ciente_por: string | null
+          ciente_por_nome: string | null
+          criado_em: string
+          detalhe: string | null
+          id: string
+          placa: string
+          resolvido_em: string | null
+          tipo: string
+          veiculo_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          chave?: string
+          ciente_em?: string | null
+          ciente_observacao?: string | null
+          ciente_por?: string | null
+          ciente_por_nome?: string | null
+          criado_em?: string
+          detalhe?: string | null
+          id?: string
+          placa: string
+          resolvido_em?: string | null
+          tipo: string
+          veiculo_id: string
+        }
+        Update: {
+          ativo?: boolean
+          chave?: string
+          ciente_em?: string | null
+          ciente_observacao?: string | null
+          ciente_por?: string | null
+          ciente_por_nome?: string | null
+          criado_em?: string
+          detalhe?: string | null
+          id?: string
+          placa?: string
+          resolvido_em?: string | null
+          tipo?: string
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repasse_alertas_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "repasse_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repasse_anuncios_historico: {
         Row: {
           anunciado: boolean
@@ -2790,6 +2847,8 @@ export type Database = {
           memoria_preco: Json | null
           modelo: string | null
           origem: string | null
+          participacoes_atuais: number | null
+          participacoes_invalida: boolean
           perc_fipe: number | null
           placa: string
           pontuacao_atual: number | null
@@ -2798,12 +2857,15 @@ export type Database = {
           preco_calculado_em: string | null
           preco_sugerido_atual: number | null
           regional: string | null
+          saiu_estoque_em: string | null
           situacao_anuncio: string
           situacao_preco: string
           status_atual: string
+          status_estoque: string | null
           ultima_importacao_em: string | null
           ultima_importacao_id: string | null
           valor_anunciado: number | null
+          valor_anunciado_aa: number | null
           valor_custo: number | null
         }
         ComputedFields: never
@@ -2842,6 +2904,8 @@ export type Database = {
           memoria_preco?: Json | null
           modelo?: string | null
           origem?: string | null
+          participacoes_atuais?: number | null
+          participacoes_invalida?: boolean
           perc_fipe?: number | null
           placa: string
           pontuacao_atual?: number | null
@@ -2850,12 +2914,15 @@ export type Database = {
           preco_calculado_em?: string | null
           preco_sugerido_atual?: number | null
           regional?: string | null
+          saiu_estoque_em?: string | null
           situacao_anuncio?: string
           situacao_preco?: string
           status_atual?: string
+          status_estoque?: string | null
           ultima_importacao_em?: string | null
           ultima_importacao_id?: string | null
           valor_anunciado?: number | null
+          valor_anunciado_aa?: number | null
           valor_custo?: number | null
         }
         Update: {
@@ -2893,6 +2960,8 @@ export type Database = {
           memoria_preco?: Json | null
           modelo?: string | null
           origem?: string | null
+          participacoes_atuais?: number | null
+          participacoes_invalida?: boolean
           perc_fipe?: number | null
           placa?: string
           pontuacao_atual?: number | null
@@ -2901,12 +2970,15 @@ export type Database = {
           preco_calculado_em?: string | null
           preco_sugerido_atual?: number | null
           regional?: string | null
+          saiu_estoque_em?: string | null
           situacao_anuncio?: string
           situacao_preco?: string
           status_atual?: string
+          status_estoque?: string | null
           ultima_importacao_em?: string | null
           ultima_importacao_id?: string | null
           valor_anunciado?: number | null
+          valor_anunciado_aa?: number | null
           valor_custo?: number | null
         }
         Relationships: [
@@ -4205,6 +4277,10 @@ export type Database = {
         Returns: undefined
       }
       purge_old_trash: { Args: Record<PropertyKey, never>; Returns: undefined }
+      repasse_alerta_ciente: {
+        Args: { _id: string; _observacao: string }
+        Returns: undefined
+      }
       repasse_aprovar_preco: {
         Args: { _preco: number; _veiculo_id: string }
         Returns: string
@@ -4222,6 +4298,7 @@ export type Database = {
         Args: {
           _arquivo: string
           _linhas: Json
+          _mensagens?: Json
           _referencia: string
           _tipo: string
         }

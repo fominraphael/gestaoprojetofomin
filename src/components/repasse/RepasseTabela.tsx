@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, TriangleAlert } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,14 +10,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { CabecalhoOrdenavel, ResumoOrdenacao, useOrdenacao } from "@/components/OrdenacaoTabela";
 import { ordenarLista } from "@/lib/ordenacao";
 import { filtrarVeiculos, FILTROS_VAZIOS, type FiltrosRepasse } from "@/lib/repasse";
-import { getNivelRepasse, getVeiculosRepasse, marcarAnunciado, type VeiculoCompleto } from "@/lib/repasse-dados";
+import { aprovarLote, getNivelRepasse, getVeiculosRepasse, marcarAnunciado, type RecusaLote, type VeiculoCompleto } from "@/lib/repasse-dados";
 import { cn } from "@/lib/utils";
 import { colunaPorKey } from "./colunas";
 import { ConfigColunas, useColunas } from "./ConfigColunas";
 import { DetalheVeiculo } from "./DetalheVeiculo";
 import { FiltrosBarra } from "./FiltrosBarra";
 import { IndicadoresRepasse } from "./IndicadoresRepasse";
-import { PrecoInline } from "./PrecoInline";
+import { PrecoInline, valorDaLinha } from "./PrecoInline";
 
 const POR_PAGINA = 50;
 export const veiculosQuery = { queryKey: ["repasse", "veiculos"], queryFn: getVeiculosRepasse };
@@ -31,6 +33,11 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
   const tela = modo === "estoque" ? "estoque" : "a-anunciar";
   const cols = useColunas(tela);
   const ord = useOrdenacao(`repasse-${tela}`);
+  const [edicoes, setEdicoes] = useState<Record<string, string>>({});
+  const [selecao, setSelecao] = useState<Set<string>>(new Set());
+  const [confirmar, setConfirmar] = useState(false);
+  const [recusas, setRecusas] = useState<RecusaLote[] | null>(null);
+  const podeAprovar = modo === "estoque" && nivel >= 3;
 
   const base = useMemo(
     () => (data ?? []).filter((v) => modo === "estoque" || v.situacao_anuncio === "À ANUNCIAR"),
@@ -44,11 +51,28 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
   const totalPag = Math.max(1, Math.ceil(ordenados.length / POR_PAGINA));
   const pag = Math.min(pagina, totalPag - 1);
   const linhas = ordenados.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
+  // "Selecionar todos os visíveis" respeita os filtros; só entram linhas ainda aprováveis.
+  const aprovaveis = useMemo(() => ordenados.filter((v) => v.situacao_anuncio !== "ANUNCIADO"), [ordenados]);
+  const selecionados = aprovaveis.filter((v) => selecao.has(v.id));
+  const todosSel = aprovaveis.length > 0 && selecionados.length === aprovaveis.length;
+  const totalAlertas = (data ?? []).reduce((n, v) => n + (v.alertas_ativos?.filter((a) => !a.ciente_em).length ?? 0), 0);
+  const alternarSel = (id: string, on: boolean) => setSelecao((s0) => { const n = new Set(s0); if (on) n.add(id); else n.delete(id); return n; });
   const sel: VeiculoCompleto | null = (data ?? []).find((v) => v.id === selId) ?? null;
 
   const marcar = useMutation({
     mutationFn: marcarAnunciado,
     onSuccess: () => { toast.success("Marcado como anunciado"); qc.invalidateQueries({ queryKey: ["repasse"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const lote = useMutation({
+    mutationFn: () => aprovarLote(selecionados.map((v) => ({ id: v.id, placa: v.placa, preco: valorDaLinha(v, edicoes[v.id]) }))),
+    onSuccess: (res) => {
+      toast.success(`${res.aprovados} veículo(s) aprovado(s)`);
+      setSelecao(new Set()); setEdicoes({});
+      if (res.recusados.length) setRecusas(res.recusados);
+      qc.invalidateQueries({ queryKey: ["repasse"] });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -58,18 +82,38 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
   return (
     <div className="space-y-4">
       {modo === "estoque" && <IndicadoresRepasse veiculos={filtrados} />}
+      {modo === "estoque" && (
+        <button type="button" className="inline-flex items-center gap-1.5 text-sm rounded-md border border-border px-3 py-1.5 hover:bg-muted"
+          onClick={() => { setF({ ...f, comAlerta: !f.comAlerta }); setPagina(0); }} aria-pressed={f.comAlerta}>
+          <TriangleAlert className="h-4 w-4 text-destructive" />
+          <strong>{totalAlertas.toLocaleString("pt-BR")}</strong> alerta(s) sem ciente
+        </button>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <FiltrosBarra veiculos={base} f={f} onChange={(n) => { setF(n); setPagina(0); }} ocultarAnuncio={modo === "anunciar"} />
         <ConfigColunas tela={tela} visiveis={cols.visiveis} ordem={cols.ordem} onAplicar={(v, o) => { cols.setVisiveis(v); cols.setOrdem(o); }} />
       </div>
       <div className="flex items-center justify-between text-sm">
-        <span><strong>{filtrados.length.toLocaleString("pt-BR")}</strong> veículo(s) após filtros</span>
+        <div className="flex items-center gap-3">
+          <span><strong>{filtrados.length.toLocaleString("pt-BR")}</strong> veículo(s) após filtros</span>
+          {podeAprovar && (
+            <Button size="sm" disabled={selecionados.length === 0 || lote.isPending} onClick={() => setConfirmar(true)}>
+              {lote.isPending ? "Aprovando…" : `Aprovar selecionados (${selecionados.length})`}
+            </Button>
+          )}
+        </div>
         <ResumoOrdenacao criterios={ord.criterios} rotulo={(k) => colunaPorKey(k)?.label ?? k} onInverter={ord.inverter} onRemover={ord.remover} onLimpar={ord.limpar} />
       </div>
       <div className="rounded-md border border-border overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
+              {podeAprovar && (
+                <TableHead className="w-8">
+                  <Checkbox aria-label="Selecionar todos os visíveis" checked={todosSel}
+                    onCheckedChange={(c) => setSelecao(c === true ? new Set(aprovaveis.map((v) => v.id)) : new Set())} />
+                </TableHead>
+              )}
               {modo === "anunciar" && <TableHead>Ação</TableHead>}
               {cols.ativas.map((k) => {
                 const c = colunaPorKey(k);
@@ -83,12 +127,18 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
           </TableHeader>
           <TableBody>
             {linhas.length === 0 && (
-              <TableRow><TableCell colSpan={cols.ativas.length + 1} className="text-center text-muted-foreground py-8">
+              <TableRow><TableCell colSpan={cols.ativas.length + 2} className="text-center text-muted-foreground py-8">
                 {base.length === 0 ? (modo === "estoque" ? "Nenhum veículo. Importe a base de estoque REPASSE." : "Nenhum veículo aguardando anúncio.") : "Nenhum veículo com esses filtros."}
               </TableCell></TableRow>
             )}
             {linhas.map((v) => (
               <TableRow key={v.id} className="cursor-pointer" onClick={() => setSelId(v.id)}>
+                {podeAprovar && (
+                  <TableCell onClick={(e) => e.stopPropagation()}>
+                    <Checkbox aria-label={`Selecionar ${v.placa}`} checked={selecao.has(v.id)} disabled={v.situacao_anuncio === "ANUNCIADO"}
+                      onCheckedChange={(c) => alternarSel(v.id, c === true)} />
+                  </TableCell>
+                )}
                 {modo === "anunciar" && (
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <Button size="sm" disabled={nivel < 2 || marcar.isPending} onClick={() => marcar.mutate(v.id)}>
@@ -100,8 +150,9 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
                   const c = colunaPorKey(k);
                   if (!c) return null;
                   const bruto = c.valor(v);
-                  if (k === "preco_sugerido_atual" && modo === "estoque" && nivel >= 3 && v.preco_sugerido_atual != null) {
-                    return <TableCell key={k}><PrecoInline v={v} /></TableCell>;
+                  if (k === "preco_sugerido_atual" && podeAprovar && v.preco_sugerido_atual != null) {
+                    return <TableCell key={k}><PrecoInline v={v} texto={edicoes[v.id]}
+                      onTexto={(t) => setEdicoes((e0) => { const n = { ...e0 }; if (t === undefined) delete n[v.id]; else n[v.id] = t; return n; })} /></TableCell>;
                   }
                   return <TableCell key={k} className={cn("whitespace-nowrap", c.direita && "text-right")}>{c.render ? c.render(v) : bruto == null || bruto === "" ? "—" : String(bruto)}</TableCell>;
                 })}
@@ -115,7 +166,30 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
         <span>Página {pag + 1} de {totalPag}</span>
         <Button variant="outline" size="sm" disabled={pag >= totalPag - 1} onClick={() => setPagina(pag + 1)}>Próxima</Button>
       </div>
-      <DetalheVeiculo veiculo={sel} podeAprovar={modo === "estoque" && nivel >= 3} onClose={() => setSelId(null)} />
+      <DetalheVeiculo veiculo={sel} onClose={() => setSelId(null)} />
+      <AlertDialog open={confirmar} onOpenChange={setConfirmar}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Aprovar {selecionados.length} veículo(s)?</AlertDialogTitle>
+            <AlertDialogDescription>Cada linha usa o valor exibido no campo (editado ou sugerido). Linhas que não passarem na validação serão listadas com o motivo.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => lote.mutate()}>Aprovar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={!!recusas} onOpenChange={(o) => !o && setRecusas(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{recusas?.length ?? 0} linha(s) não aprovada(s)</AlertDialogTitle>
+          </AlertDialogHeader>
+          <ul className="max-h-72 overflow-y-auto text-sm space-y-1">
+            {(recusas ?? []).map((x) => <li key={x.placa}><span className="font-mono font-semibold">{x.placa}</span> — {x.motivo}</li>)}
+          </ul>
+          <AlertDialogFooter><AlertDialogAction>Fechar</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
