@@ -118,7 +118,7 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
               {cols.ativas.map((k) => {
                 const c = colunaPorKey(k);
                 return c ? (
-                  <TableHead key={k} className={cn("whitespace-nowrap", c.direita && "text-right")}>
+                  <TableHead key={k} className={cn("whitespace-normal align-bottom", c.direita && "text-right")}>
                     <CabecalhoOrdenavel colKey={k} criterios={ord.criterios} onAlternar={ord.alternar} alinhar={c.direita ? "right" : "left"}>{c.label}</CabecalhoOrdenavel>
                   </TableHead>
                 ) : null;
@@ -154,7 +154,7 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
                     return <TableCell key={k}><PrecoInline v={v} texto={edicoes[v.id]}
                       onTexto={(t) => setEdicoes((e0) => { const n = { ...e0 }; if (t === undefined) delete n[v.id]; else n[v.id] = t; return n; })} /></TableCell>;
                   }
-                  return <TableCell key={k} className={cn("whitespace-nowrap", c.direita && "text-right")}>{c.render ? c.render(v) : bruto == null || bruto === "" ? "—" : String(bruto)}</TableCell>;
+                  return <TableCell key={k} className={cn("whitespace-normal break-words align-top", c.direita && "text-right")}>{c.render ? c.render(v) : bruto == null || bruto === "" ? "—" : String(bruto)}</TableCell>;
                 })}
               </TableRow>
             ))}

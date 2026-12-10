@@ -55,8 +55,13 @@ export function parseNumero(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Decodifica entidades HTML (ex.: "Avalia&ccedil;&otilde;es") que algumas exportações trazem nos cabeçalhos. */
+function decodificarEntidades(h: string): string {
+  return h.replace(/&([a-z])(acute|grave|circ|tilde|uml|cedil);/gi, "$1").replace(/&amp;/gi, "&").replace(/&#(\d+);/g, (_m, n: string) => String.fromCharCode(Number(n)));
+}
+
 export function normalizarCabecalho(h: string): string {
-  return h.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  return decodificarEntidades(h).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 /** Lê valor de uma linha da planilha aceitando variações de cabeçalho. */

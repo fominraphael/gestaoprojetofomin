@@ -264,12 +264,28 @@ export function validarItemLote(i: ItemLote): string | null {
 export async function aprovarLote(itens: ItemLote[]): Promise<{ aprovados: number; recusados: RecusaLote[] }> {
   const recusados: RecusaLote[] = [];
   let aprovados = 0;
+  const validos: ItemLote[] = [];
   for (const i of itens) {
     const motivo = validarItemLote(i);
-    if (motivo) { recusados.push({ placa: i.placa, motivo }); continue; }
-    try { await aprovarPreco(i.id, i.preco as number); aprovados++; }
-    catch (e) { recusados.push({ placa: i.placa, motivo: e instanceof Error ? e.message : String(e) }); }
+    if (motivo) recusados.push({ placa: i.placa, motivo }); else validos.push(i);
   }
+  // Envia em paralelo (6 por vez) com limite de tempo por veículo, para não ficar carregando indefinidamente.
+  // Cada aprovação é independente: as já gravadas continuam válidas e reenviar só regrava o mesmo preço.
+  const LIMITE_MS = 30000;
+  let idx = 0;
+  const trabalhador = async () => {
+    while (idx < validos.length) {
+      const i = validos[idx++] as ItemLote;
+      try {
+        await Promise.race([
+          aprovarPreco(i.id, i.preco as number),
+          new Promise((_r, rej) => setTimeout(() => rej(new Error("Sem resposta do servidor em 30s — confira o status antes de reenviar")), LIMITE_MS)),
+        ]);
+        aprovados++;
+      } catch (e) { recusados.push({ placa: i.placa, motivo: e instanceof Error ? e.message : String(e) }); }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, validos.length) }, trabalhador));
   return { aprovados, recusados };
 }
 export async function marcarAnunciado(veiculoId: string) {
