@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { ValorOrdenavel } from "@/lib/ordenacao";
@@ -20,7 +21,7 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 export const COLUNAS: ColunaRepasse[] = [
-  { key: "placa", label: "Placa", fixa: true, valor: (v) => v.placa, render: (v) => <span className="font-mono font-semibold">{v.placa}</span> },
+  { key: "placa", label: "Placa", fixa: true, valor: (v) => v.placa, render: (v) => <PlacaCopiar placa={v.placa} /> },
   { key: "modelo", label: "Modelo", fixa: true, valor: (v) => v.modelo },
   { key: "alertas", label: "Alertas", fixa: true, valor: (v) => v.alertas_ativos?.length ?? 0, render: (v) => <AlertaSelo v={v} /> },
   { key: "status_atual", label: "Status AA", fixa: true, valor: (v) => v.status_atual, render: (v) => <StatusBadge status={v.status_atual} /> },
@@ -50,3 +51,19 @@ export const COLUNAS: ColunaRepasse[] = [
 
 export const COLUNAS_PADRAO = COLUNAS.filter((c) => c.key !== "chassi" && c.key !== "codigo_fipe" && c.key !== "aprovado_em").map((c) => c.key);
 export const colunaPorKey = (k: string) => COLUNAS.find((c) => c.key === k);
+
+/** Copia a placa sem abrir o painel de detalhes da linha. */
+function PlacaCopiar({ placa }: { placa: string }) {
+  return (
+    <button type="button" title="Copiar placa" aria-label={`Copiar placa ${placa}`}
+      className="font-mono font-semibold rounded px-1 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={(e) => {
+        e.stopPropagation();
+        navigator.clipboard.writeText(placa)
+          .then(() => toast.success(`Placa ${placa} copiada`))
+          .catch(() => toast.error("Não foi possível copiar a placa"));
+      }}>
+      {placa}
+    </button>
+  );
+}
