@@ -40,3 +40,15 @@ describe("Repasse v4 — aprovação e filtros", () => {
     expect(filtrarVeiculos(l, { ...FILTROS_VAZIOS, statusEstoque: ["Em Estoque"], comAlerta: true }).map((x) => x.id)).toEqual(["A"]);
   });
 });
+
+describe("Status anúncio conforme Status AA", () => {
+  it("vale apenas com Status AA PENDENTE ANÚNCIO", async () => {
+    const { statusAnuncioExibido, noSubmenuAnunciar } = await import("./repasse");
+    expect(statusAnuncioExibido({ status_atual: "PENDENTE ANÚNCIO", situacao_anuncio: "ANUNCIADO" })).toBe("ANUNCIADO");
+    expect(statusAnuncioExibido({ status_atual: "ATIVO", situacao_anuncio: "ANUNCIADO" })).toBeNull();
+    expect(statusAnuncioExibido({ status_atual: null, situacao_anuncio: "À ANUNCIAR" })).toBeNull();
+    expect(noSubmenuAnunciar({ status_atual: "PENDENTE ANÚNCIO", situacao_anuncio: "ANUNCIADO" })).toBe(true);
+    expect(noSubmenuAnunciar({ status_atual: "PENDENTE ANÚNCIO", situacao_anuncio: "NÃO ENVIADO" })).toBe(false);
+    expect(noSubmenuAnunciar({ status_atual: "EM OFERTA", situacao_anuncio: "À ANUNCIAR" })).toBe(false);
+  });
+});

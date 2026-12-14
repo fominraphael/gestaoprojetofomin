@@ -2566,6 +2566,45 @@ export type Database = {
         }
         Relationships: []
       }
+      repasse_observacoes: {
+        Row: {
+          criado_em: string
+          id: string
+          placa: string
+          texto: string
+          usuario_id: string | null
+          usuario_nome: string | null
+          veiculo_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          id?: string
+          placa: string
+          texto: string
+          usuario_id?: string | null
+          usuario_nome?: string | null
+          veiculo_id: string
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          placa?: string
+          texto?: string
+          usuario_id?: string | null
+          usuario_nome?: string | null
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repasse_observacoes_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "repasse_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repasse_perfis: {
         Row: {
           atualizado_em: string
@@ -2860,7 +2899,7 @@ export type Database = {
           saiu_estoque_em: string | null
           situacao_anuncio: string
           situacao_preco: string
-          status_atual: string
+          status_atual: string | null
           status_estoque: string | null
           ultima_importacao_em: string | null
           ultima_importacao_id: string | null
@@ -2917,7 +2956,7 @@ export type Database = {
           saiu_estoque_em?: string | null
           situacao_anuncio?: string
           situacao_preco?: string
-          status_atual?: string
+          status_atual?: string | null
           status_estoque?: string | null
           ultima_importacao_em?: string | null
           ultima_importacao_id?: string | null
@@ -2973,7 +3012,7 @@ export type Database = {
           saiu_estoque_em?: string | null
           situacao_anuncio?: string
           situacao_preco?: string
-          status_atual?: string
+          status_atual?: string | null
           status_estoque?: string | null
           ultima_importacao_em?: string | null
           ultima_importacao_id?: string | null
@@ -4285,10 +4324,17 @@ export type Database = {
         Args: { _preco: number; _veiculo_id: string }
         Returns: string
       }
-      repasse_atualizar_status: { Args: { _imp: string }; Returns: undefined }
+      repasse_atualizar_status: {
+        Args: { _imp: string; _vazio_sem_base?: boolean }
+        Returns: undefined
+      }
       repasse_definir_regra_ativa: {
         Args: { _id: string; _tipo: string }
         Returns: undefined
+      }
+      repasse_excluir_importacao: {
+        Args: { _imp: string; _linhas_estoque?: Json }
+        Returns: Json
       }
       repasse_gravar_estrategia: {
         Args: { _itens: Json; _limpar?: boolean }
@@ -4328,6 +4374,11 @@ export type Database = {
       }
       repasse_nivel: { Args: Record<PropertyKey, never>; Returns: number }
       repasse_normalizar_placa: { Args: { _p: string }; Returns: string }
+      repasse_observacao_adicionar: {
+        Args: { _texto: string; _veiculo_id: string }
+        Returns: string
+      }
+      repasse_observacao_excluir: { Args: { _id: string }; Returns: undefined }
       repasse_registrar_falha: {
         Args: {
           _arquivo: string

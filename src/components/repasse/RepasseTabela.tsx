@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CabecalhoOrdenavel, ResumoOrdenacao, useOrdenacao } from "@/components/OrdenacaoTabela";
 import { ordenarLista } from "@/lib/ordenacao";
-import { filtrarVeiculos, FILTROS_VAZIOS, type FiltrosRepasse } from "@/lib/repasse";
+import { filtrarVeiculos, FILTROS_VAZIOS, noSubmenuAnunciar, statusAnuncioExibido, type FiltrosRepasse } from "@/lib/repasse";
 import { aprovarLote, getNivelRepasse, getVeiculosRepasse, marcarAnunciado, type RecusaLote, type VeiculoCompleto } from "@/lib/repasse-dados";
 import { cn } from "@/lib/utils";
 import { colunaPorKey } from "./colunas";
@@ -40,7 +40,7 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
   const podeAprovar = modo === "estoque" && nivel >= 3;
 
   const base = useMemo(
-    () => (data ?? []).filter((v) => modo === "estoque" || v.situacao_anuncio === "À ANUNCIAR"),
+    () => (data ?? []).filter((v) => modo === "estoque" || noSubmenuAnunciar(v)),
     [data, modo],
   );
   const filtrados = useMemo(() => filtrarVeiculos(base, f), [base, f]);
@@ -141,9 +141,15 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
                 )}
                 {modo === "anunciar" && (
                   <TableCell onClick={(e) => e.stopPropagation()}>
-                    <Button size="sm" disabled={nivel < 2 || marcar.isPending} onClick={() => marcar.mutate(v.id)}>
-                      <CheckCircle2 className="h-4 w-4 mr-1" />Marcar como anunciado
-                    </Button>
+                    {statusAnuncioExibido(v) === "ANUNCIADO" ? (
+                      <span className="inline-flex items-center gap-1 text-sm text-muted-foreground" title={v.anunciado_em ? `Marcado em ${new Date(v.anunciado_em).toLocaleString("pt-BR")}` : undefined}>
+                        <CheckCircle2 className="h-4 w-4 text-primary" />Anunciado{v.anunciado_por_nome ? ` por ${v.anunciado_por_nome}` : ""}
+                      </span>
+                    ) : (
+                      <Button size="sm" disabled={nivel < 2 || marcar.isPending} onClick={() => marcar.mutate(v.id)}>
+                        <CheckCircle2 className="h-4 w-4 mr-1" />Marcar como anunciado
+                      </Button>
+                    )}
                   </TableCell>
                 )}
                 {cols.ativas.map((k) => {

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
+import { Trash2, Upload } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { TIPOS_BASE, type TipoBase } from "@/lib/repasse";
-import { importarBase } from "@/lib/repasse-dados";
+import { excluirImportacao, importarBase } from "@/lib/repasse-dados";
 import { dataHora } from "./formatos";
 import { nivelQuery } from "./RepasseTabela";
 
@@ -40,7 +41,20 @@ function AreaImportacao({ tipo, label, descricao, pode }: { tipo: TipoBase; labe
 }
 
 export function ImportarBases() {
+  const qc = useQueryClient();
   const nivel = useQuery(nivelQuery).data ?? 0;
+  const [excluirId, setExcluirId] = useState<{ id: string; rotulo: string; estoque: boolean } | null>(null);
+  const exc = useMutation({
+    mutationFn: (id: string) => excluirImportacao(id),
+    onSuccess: (r) => {
+      toast.success("Importação excluída", { description: r.era_vigente
+        ? `Visão atual reconstruída com as importações restantes${r.veiculos_removidos ? ` · ${r.veiculos_removidos} veículo(s) removido(s)` : ""}`
+        : "Não era a importação vigente; os dados atuais foram recalculados" });
+      qc.invalidateQueries({ queryKey: ["repasse"] });
+    },
+    onError: (e: Error) => toast.error(`Falha ao excluir: ${e.message}`),
+    onSettled: () => setExcluirId(null),
+  });
   const hist = useQuery({
     queryKey: ["repasse", "importacoes"],
     queryFn: async () => {
@@ -63,7 +77,7 @@ export function ImportarBases() {
               <TableHead>Data/hora</TableHead><TableHead>Base</TableHead><TableHead>Arquivo</TableHead><TableHead>Usuário</TableHead>
               <TableHead className="text-right">Linhas</TableHead><TableHead className="text-right">Válidas</TableHead>
               <TableHead className="text-right">Inválidas</TableHead><TableHead className="text-right">Duplicadas</TableHead>
-              <TableHead>Referência</TableHead><TableHead>Resultado</TableHead>
+              <TableHead>Referência</TableHead><TableHead>Resultado</TableHead><TableHead className="w-10"><span className="sr-only">Excluir</span></TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {(hist.data ?? []).map((i) => (
@@ -76,13 +90,39 @@ export function ImportarBases() {
                   <TableCell className="text-right">{i.placas_invalidas}</TableCell><TableCell className="text-right">{i.placas_duplicadas}</TableCell>
                   <TableCell>{i.data_referencia ?? "—"}</TableCell>
                   <TableCell title={Array.isArray(i.mensagens) ? (i.mensagens as string[]).join(" · ") : ""}>{RESULTADO[i.status_processamento] ?? i.status_processamento}</TableCell>
+                  <TableCell>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Excluir importação ${i.nome_arquivo}`} title="Excluir importação"
+                      disabled={nivel < 1 || exc.isPending}
+                      onClick={() => setExcluirId({ id: i.id, rotulo: `${TIPOS_BASE.find((t) => t.id === i.tipo_base)?.label ?? i.tipo_base} · ${i.nome_arquivo} · ${dataHora(i.iniciado_em)}`, estoque: i.tipo_base === "estoque" })}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
-              {hist.data?.length === 0 && <TableRow><TableCell colSpan={10} className="text-center text-muted-foreground py-6">Nenhuma importação ainda.</TableCell></TableRow>}
+              {hist.data?.length === 0 && <TableRow><TableCell colSpan={11} className="text-center text-muted-foreground py-6">Nenhuma importação ainda.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>
       </div>
+      <AlertDialog open={!!excluirId} onOpenChange={(o) => { if (!o && !exc.isPending) setExcluirId(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir esta importação?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {excluirId?.rotulo}. Os dados trazidos por ela deixam de valer e a visão atual é recalculada com as importações restantes.
+              Placas sem correspondência nas bases auxiliares restantes ficam com Status AA vazio.
+              {excluirId?.estoque && " Veículos que saírem do estoque por esta exclusão serão apagados junto com classificação, preços aprovados, marcações de anúncio e observações."}
+              {" "}Não é possível desfazer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={exc.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction disabled={exc.isPending} onClick={(e) => { e.preventDefault(); if (excluirId) exc.mutate(excluirId.id); }}>
+              {exc.isPending ? "Excluindo…" : "Excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

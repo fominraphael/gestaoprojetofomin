@@ -315,4 +315,69 @@ export async function salvarPreferencia(tela: string, p: PreferenciaColunas | nu
   if (error) throw error;
 }
 
+// ---------------- Observações por veículo (histórico único por veículo, sem edição) ----------------
+
+export interface ObservacaoRepasse { id: string; texto: string; usuario_nome: string | null; criado_em: string }
+
+export async function getObservacoes(veiculoId: string): Promise<ObservacaoRepasse[]> {
+  const { data, error } = await supabase.from("repasse_observacoes").select("id, texto, usuario_nome, criado_em")
+    .eq("veiculo_id", veiculoId).order("criado_em", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+export async function adicionarObservacao(veiculoId: string, texto: string) {
+  const t = texto.trim();
+  if (!t) throw new Error("Digite a observação");
+  const { error } = await supabase.rpc("repasse_observacao_adicionar", { _veiculo_id: veiculoId, _texto: t });
+  if (error) throw new Error(error.message);
+}
+export async function excluirObservacao(id: string) {
+  const { error } = await supabase.rpc("repasse_observacao_excluir", { _id: id });
+  if (error) throw new Error(error.message);
+}
+
+// ---------------- Exclusão de uma importação específica ----------------
+
+export interface ResultadoExclusao { tipo: TipoBase; era_vigente: boolean; veiculos_removidos: number }
+
+/**
+ * Exclui só a importação escolhida. Se ela era a vigente do seu tipo, o banco reconstrói a visão
+ * com a importação anterior que permanece; para Estoque, as linhas dessa anterior são remapeadas aqui
+ * (mesmo de-para da importação). Status AA é recalculado com a regra de exclusão (sem base = vazio)
+ * e a estratégia é recalculada em seguida.
+ */
+export async function excluirImportacao(id: string): Promise<ResultadoExclusao> {
+  const { data: imp, error: e1 } = await supabase.from("repasse_importacoes").select("id, tipo_base, iniciado_em").eq("id", id).maybeSingle();
+  if (e1) throw new Error(e1.message);
+  if (!imp) throw new Error("Importação não encontrada");
+  let linhas: { placa: string | null; dados: unknown; campos: unknown }[] = [];
+  if (imp.tipo_base === "estoque") {
+    const { data: vig, error: e2 } = await supabase.from("repasse_importacoes").select("id")
+      .eq("tipo_base", "estoque").in("status_processamento", ["processado", "processado_com_alertas"])
+      .order("iniciado_em", { ascending: false }).limit(2);
+    if (e2) throw new Error(e2.message);
+    const anterior = vig?.[0]?.id === id ? vig?.[1]?.id : undefined;
+    if (anterior) {
+      for (let de = 0; ; de += 1000) {
+        const { data, error } = await supabase.from("repasse_importacao_registros")
+          .select("placa_normalizada, dados_originais").eq("importacao_id", anterior).eq("registro_valido", true)
+          .order("id").range(de, de + 999);
+        if (error) throw new Error(error.message);
+        for (const r of data ?? []) {
+          const dados = (r.dados_originais ?? {}) as Record<string, unknown>;
+          linhas.push({ placa: r.placa_normalizada, dados, campos: mapearLinhaEstoque(dados) });
+        }
+        if (!data || data.length < 1000) break;
+      }
+      if (linhas.length === 0) throw new Error("A importação de estoque anterior não tem registros válidos para reconstruir a visão");
+    }
+  }
+  const { data, error } = await supabase.rpc("repasse_excluir_importacao", { _imp: id, _linhas_estoque: linhas as never });
+  if (error) throw new Error(error.message);
+  await recalcularEstrategia();
+  const r = (data ?? {}) as { era_vigente?: boolean; veiculos_removidos?: number };
+  linhas = [];
+  return { tipo: imp.tipo_base as TipoBase, era_vigente: !!r.era_vigente, veiculos_removidos: Number(r.veiculos_removidos ?? 0) };
+}
+
 export { normalizarPlaca };

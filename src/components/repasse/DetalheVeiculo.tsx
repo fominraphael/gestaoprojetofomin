@@ -79,7 +79,7 @@ export function DetalheVeiculo({ veiculo: v, onClose }: DetalheVeiculoProps) {
               {inds.map((i) => <Item key={i.campo} k={i.campo} v={i.pontos == null ? (i.pendencia ?? "—") : `${fmt(i.pontos)} pts`} />)}
             </Secao>
             <Secao titulo="Sugestão de anúncio">
-              <Item k="Status AA" v={<StatusBadge status={v.status_atual} />} />
+              <Item k="Status AA" v={v.status_atual ? <StatusBadge status={v.status_atual} /> : "—"} />
               <Item k="Participações atuais" v={v.participacoes_invalida ? "Inválida na planilha" : numero(v.participacoes_atuais)} />
               <Item k="Faixa da régua" v={faixa} />
               <Item k="Valor sugerido" v={moeda(v.preco_sugerido_atual)} />

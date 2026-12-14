@@ -280,7 +280,7 @@ export function calcularPreco(v: DadosVeiculo, classe: Classe | null, cfg: Confi
 export interface VeiculoRepasse extends DadosVeiculo {
   id: string; placa: string; chassi: string | null; regional: string | null; loja: string | null;
   modelo: string | null; cor: string | null; combustivel: string | null; codigo_fipe: string | null;
-  status_atual: StatusRepasse; classificacao_atual: Classe | null;
+  status_atual: StatusRepasse | null; classificacao_atual: Classe | null;
   preco_sugerido_atual: number | null; preco_aprovado_atual: number | null;
   situacao_preco: SituacaoPreco; situacao_anuncio: SituacaoAnuncio;
   anunciado_em: string | null; ultima_importacao_em: string | null;
@@ -309,6 +309,20 @@ export const FILTROS_VAZIOS: FiltrosRepasse = {
   statusEstoque: [], comAlerta: false, tipoAlerta: [],
 };
 
+/**
+ * Status anúncio só vale enquanto o Status AA é PENDENTE ANÚNCIO; nos demais fica vazio.
+ * O valor gravado é preservado (com usuário/data), para voltar se o veículo retornar a PENDENTE ANÚNCIO.
+ */
+export function statusAnuncioExibido(v: Pick<VeiculoRepasse, "status_atual" | "situacao_anuncio">): SituacaoAnuncio | null {
+  return v.status_atual === "PENDENTE ANÚNCIO" ? v.situacao_anuncio : null;
+}
+
+/** Elegível ao submenu À anunciar: Status AA PENDENTE ANÚNCIO e anúncio A anunciar ou Anunciado (permanece após o check). */
+export function noSubmenuAnunciar(v: Pick<VeiculoRepasse, "status_atual" | "situacao_anuncio">): boolean {
+  const s = statusAnuncioExibido(v);
+  return s === "À ANUNCIAR" || s === "ANUNCIADO";
+}
+
 const inclui = (sel: string[], v: string | null) => sel.length === 0 || sel.includes(v ?? "—");
 
 /** Todos os filtros combinados com E (AND). */
@@ -319,7 +333,7 @@ export function filtrarVeiculos<T extends VeiculoRepasse>(lista: readonly T[], f
     inclui(f.regional, v.regional) && inclui(f.loja, v.loja) && inclui(f.classe, v.classificacao_atual) &&
     inclui(f.status, v.status_atual) && inclui(f.modelo, v.modelo) && inclui(f.ano, v.ano_modelo) &&
     inclui(f.combustivel, v.combustivel) && inclui(f.situacaoPreco, v.situacao_preco) &&
-    inclui(f.situacaoAnuncio, v.situacao_anuncio) && inclui(f.statusEstoque, v.status_estoque ?? null) &&
+    inclui(f.situacaoAnuncio, statusAnuncioExibido(v)) && inclui(f.statusEstoque, v.status_estoque ?? null) &&
     (!f.comAlerta || (v.tipos_alerta?.length ?? 0) > 0) &&
     (f.tipoAlerta.length === 0 || (v.tipos_alerta ?? []).some((t) => f.tipoAlerta.includes(t))) &&
     (f.diasMin == null || (v.dias_estoque ?? -1) >= f.diasMin) &&
@@ -344,8 +358,8 @@ export function calcularIndicadores(lista: readonly VeiculoRepasse[], hojeISO: s
     porClasse: [...contar(CLASSES, (v) => v.classificacao_atual), (() => { const n = lista.filter((v) => !v.classificacao_atual).length; return { chave: "Sem classe", n, pct: total ? (n / total) * 100 : 0 }; })()],
     pendentesAnuncio: lista.filter((v) => v.status_atual === "PENDENTE ANÚNCIO").length,
     sugeridoNaoAprovado: lista.filter((v) => v.situacao_preco === "SUGERIDO").length,
-    aAnunciar: lista.filter((v) => v.situacao_anuncio === "À ANUNCIAR").length,
-    anunciadosHoje: lista.filter((v) => v.situacao_anuncio === "ANUNCIADO" && (v.anunciado_em ?? "").slice(0, 10) === hojeISO).length,
+    aAnunciar: lista.filter((v) => statusAnuncioExibido(v) === "À ANUNCIAR").length,
+    anunciadosHoje: lista.filter((v) => statusAnuncioExibido(v) === "ANUNCIADO" && (v.anunciado_em ?? "").slice(0, 10) === hojeISO).length,
     porFaixaDias: FAIXAS_DIAS.map((fx) => ({
       chave: fx.label,
       n: lista.filter((v) => v.dias_estoque != null && v.dias_estoque >= fx.min && (fx.max == null || v.dias_estoque <= fx.max)).length,

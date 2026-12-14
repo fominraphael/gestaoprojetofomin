@@ -127,6 +127,13 @@
       "when": 1796759893529,
       "tag": "0017_repasse_v4_participacoes_alertas",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797282268725,
+      "tag": "0018_repasse_observacoes_excluir_importacao",
+      "breakpoints": true
     }
   ]
 }
