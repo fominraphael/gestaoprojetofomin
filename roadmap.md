@@ -1,3 +1,7 @@
+## REPASSE — limpeza e aprovação sem classificação
+- [x] Liberar definição e aprovação manual de preço sem classificação, mantendo final 500, Status AA e preço aprovado preservado; 43 testes e typecheck passaram.
+- [ ] Após confirmação explícita, excluir veículos, importações e dados operacionais do REPASSE sem alterar regras nem outros módulos; conferir listagens e contadores zerados.
+
 ## Dashboard Preparação/Anúncios
 - [x] Criar resumo, gráficos, filtros e tela cheia.
 - [x] Cadastrar 86 vínculos de gestores por loja conforme nomes do anexo (Passon: 30 nomes listados).

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { filtrarVeiculos, FILTROS_VAZIOS, finalidadeRepasse, lerParticipacoes, lerValorInicial, linhasDaMatriz, mapearLinhaEstoque, type VeiculoRepasse } from "./repasse";
-import { validarItemLote } from "./repasse-dados";
+import { validarItemLote, type VeiculoCompleto } from "./repasse-dados";
+import { valorDaLinha } from "@/components/repasse/PrecoInline";
 
 describe("Repasse v4 — leitura das planilhas", () => {
   it("ignora rodapés de total e apara cabeçalhos/valores", () => {
@@ -33,6 +34,15 @@ describe("Repasse v4 — aprovação e filtros", () => {
   it("lote recusa valor que não termina em 500", () => {
     expect(validarItemLote({ id: "1", placa: "A", preco: 30000 })).toMatch(/500/);
     expect(validarItemLote({ id: "1", placa: "A", preco: 30500 })).toBeNull();
+  });
+  it("aceita preço manual sem classificação e sem preço sugerido", () => {
+    const v = { id: "1", placa: "ABC1D23", classificacao_atual: null, preco_sugerido_atual: null } as VeiculoCompleto;
+    expect(valorDaLinha(v, "R$ 18.500,00")).toBe(18500);
+    expect(validarItemLote({ id: v.id, placa: v.placa, preco: valorDaLinha(v, "R$ 18.500,00") })).toBeNull();
+  });
+  it("recusa preço manual zero ou negativo", () => {
+    expect(validarItemLote({ id: "1", placa: "A", preco: 0 })).toMatch(/500/);
+    expect(validarItemLote({ id: "1", placa: "A", preco: -500 })).toMatch(/500/);
   });
   it("Status Estoque e Com alerta combinam por E", () => {
     const v = (id: string, st: string, al: string[]) => ({ id, placa: id, status_estoque: st, tipos_alerta: al } as unknown as VeiculoRepasse);

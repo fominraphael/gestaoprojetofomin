@@ -156,7 +156,7 @@ export function RepasseTabela({ modo }: { modo: "estoque" | "anunciar" }) {
                   const c = colunaPorKey(k);
                   if (!c) return null;
                   const bruto = c.valor(v);
-                  if (k === "preco_sugerido_atual" && podeAprovar && v.preco_sugerido_atual != null) {
+                  if (k === "preco_sugerido_atual" && podeAprovar) {
                     return <TableCell key={k}><PrecoInline v={v} texto={edicoes[v.id]}
                       onTexto={(t) => setEdicoes((e0) => { const n = { ...e0 }; if (t === undefined) delete n[v.id]; else n[v.id] = t; return n; })} /></TableCell>;
                   }

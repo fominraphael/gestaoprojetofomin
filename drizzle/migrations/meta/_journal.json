@@ -134,6 +134,13 @@
       "when": 1797282268725,
       "tag": "0018_repasse_observacoes_excluir_importacao",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797339004515,
+      "tag": "0019_repasse_aprovacao_manual_status_aa",
+      "breakpoints": true
     }
   ]
 }

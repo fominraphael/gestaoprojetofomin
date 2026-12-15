@@ -24,7 +24,12 @@ export function PrecoInline({ v, texto, onTexto }: PrecoInlineProps) {
   const qc = useQueryClient();
   const m = useMutation({
     mutationFn: (preco: number) => aprovarPreco(v.id, preco),
-    onSuccess: () => { toast.success(`${v.placa}: preço aprovado — enviado para À anunciar`); onTexto(undefined); qc.invalidateQueries({ queryKey: ["repasse"] }); },
+    onSuccess: () => {
+      const destino = v.status_atual === "PENDENTE ANÚNCIO" ? " — enviado para À anunciar" : "";
+      toast.success(`${v.placa}: preço aprovado${destino}`);
+      onTexto(undefined);
+      qc.invalidateQueries({ queryKey: ["repasse"] });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const valor = valorDaLinha(v, texto);
@@ -33,7 +38,7 @@ export function PrecoInline({ v, texto, onTexto }: PrecoInlineProps) {
   return (
     <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
       <Input className="h-8 w-32 text-right" inputMode="numeric" value={texto ?? formatarMoedaBR(v.preco_sugerido_atual)}
-        aria-label={`Preço de ${v.placa}`} aria-invalid={invalido} title={invalido ? "O preço deve terminar em R$ 500,00" : `Sugerido: ${formatarMoedaBR(v.preco_sugerido_atual)}`}
+        placeholder="Digite o preço" aria-label={`Preço de ${v.placa}`} aria-invalid={invalido} title={invalido ? "O preço deve terminar em R$ 500,00" : `Sugerido: ${formatarMoedaBR(v.preco_sugerido_atual)}`}
         onChange={(e) => onTexto(mascararMoedaBR(e.target.value))} onKeyDown={(e) => e.key === "Enter" && enviar()} />
       <Button size="sm" variant="outline" className="h-8" aria-label={`Aprovar preço de ${v.placa}`}
         disabled={valor == null || invalido || m.isPending} onClick={enviar}><Check className="h-4 w-4 mr-1" />Aprovar</Button>
