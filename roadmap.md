@@ -25,3 +25,6 @@
 ## Dashboard v3 (anexo 1_10-2)
 - [x] Top 10 lojas da tela cheia em barras empilhadas por indicador, com legenda e total.
 - [ ] Conferir na tela com login: bloqueado por falta de sessão.
+## Certificados digitais
+- [x] Cadastro das 74 lojas da planilha, tela só para administradores, e-mail único editável (GestaoAdministrativaSeminovos@aguiabranca.com.br).
+- [x] Aviso diário por e-mail enquanto houver certificado ativo vencido ou vencendo hoje.

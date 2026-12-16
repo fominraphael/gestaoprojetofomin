@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RegistrarRouteImport } from './routes/registrar'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated.index'
+import { Route as AuthenticatedCertificadosRouteImport } from './routes/_authenticated._certificados'
 import { Route as AuthenticatedComprasRouteImport } from './routes/_authenticated._compras'
 import { Route as AuthenticatedDocumentosRouteImport } from './routes/_authenticated._documentos'
 import { Route as AuthenticatedEstoqueMatrizRouteImport } from './routes/_authenticated._estoque-matriz'
@@ -22,6 +23,7 @@ import { Route as AuthenticatedPreparacaoAnunciosRouteImport } from './routes/_a
 import { Route as AuthenticatedRepasseRouteImport } from './routes/_authenticated._repasse'
 import { Route as AuthenticatedRotinaRouteImport } from './routes/_authenticated._rotina'
 import { Route as AuthenticatedToyotaRouteImport } from './routes/_authenticated._toyota'
+import { Route as AuthenticatedCertificadosCertificadosRouteImport } from './routes/_authenticated._certificados.certificados'
 import { Route as AuthenticatedDocumentosDocumentosRouteImport } from './routes/_authenticated._documentos.documentos'
 import { Route as AuthenticatedGestaoBacklogRouteImport } from './routes/_authenticated._gestao.backlog'
 import { Route as AuthenticatedGestaoDashboardRouteImport } from './routes/_authenticated._gestao.dashboard'
@@ -67,6 +69,7 @@ import { Route as AuthenticatedToyotaToyotaPainelRouteImport } from './routes/_a
 import { Route as AuthenticatedToyotaToyotaPainelGeralRouteImport } from './routes/_authenticated._toyota.toyota.painel-geral'
 import { Route as AuthenticatedToyotaToyotaRegrasRouteImport } from './routes/_authenticated._toyota.toyota.regras'
 import { Route as AuthenticatedToyotaToyotaRevisoesRouteImport } from './routes/_authenticated._toyota.toyota.revisoes'
+import { Route as ApiPublicCronCertificadosVencidosRouteImport } from './routes/api/public/cron/certificados-vencidos'
 import { Route as ApiPublicCronVerificarNotificacoesRouteImport } from './routes/api/public/cron/verificar-notificacoes'
 import { Route as ApiPublicHooksNotificarVencimentosRouteImport } from './routes/api/public/hooks/notificar-vencimentos'
 import { Route as ApiPublicHooksNotificarVencimentosTestRouteImport } from './routes/api/public/hooks/notificar-vencimentos-test'
@@ -102,6 +105,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedCertificadosRoute =
+  AuthenticatedCertificadosRouteImport.update({
+    id: '/_certificados',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedComprasRoute = AuthenticatedComprasRouteImport.update({
   id: '/_compras',
   getParentRoute: () => AuthenticatedRoute,
@@ -136,6 +144,12 @@ const AuthenticatedToyotaRoute = AuthenticatedToyotaRouteImport.update({
   id: '/_toyota',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedCertificadosCertificadosRoute =
+  AuthenticatedCertificadosCertificadosRouteImport.update({
+    id: '/certificados',
+    path: '/certificados',
+    getParentRoute: () => AuthenticatedCertificadosRoute,
+  } as any)
 const AuthenticatedDocumentosDocumentosRoute =
   AuthenticatedDocumentosDocumentosRouteImport.update({
     id: '/documentos',
@@ -408,6 +422,12 @@ const AuthenticatedToyotaToyotaRevisoesRoute =
     path: '/toyota/revisoes',
     getParentRoute: () => AuthenticatedToyotaRoute,
   } as any)
+const ApiPublicCronCertificadosVencidosRoute =
+  ApiPublicCronCertificadosVencidosRouteImport.update({
+    id: '/api/public/cron/certificados-vencidos',
+    path: '/api/public/cron/certificados-vencidos',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCronVerificarNotificacoesRoute =
   ApiPublicCronVerificarNotificacoesRouteImport.update({
     id: '/api/public/cron/verificar-notificacoes',
@@ -472,6 +492,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/registrar': typeof RegistrarRoute
+  '/certificados': typeof AuthenticatedCertificadosCertificadosRoute
   '/documentos': typeof AuthenticatedDocumentosDocumentosRoute
   '/backlog': typeof AuthenticatedGestaoBacklogRoute
   '/dashboard': typeof AuthenticatedGestaoDashboardRoute
@@ -512,6 +533,7 @@ export interface FileRoutesByFullPath {
   '/toyota/painel-geral': typeof AuthenticatedToyotaToyotaPainelGeralRoute
   '/toyota/regras': typeof AuthenticatedToyotaToyotaRegrasRoute
   '/toyota/revisoes': typeof AuthenticatedToyotaToyotaRevisoesRouteWithChildren
+  '/api/public/cron/certificados-vencidos': typeof ApiPublicCronCertificadosVencidosRoute
   '/api/public/cron/verificar-notificacoes': typeof ApiPublicCronVerificarNotificacoesRoute
   '/api/public/hooks/notificar-vencimentos': typeof ApiPublicHooksNotificarVencimentosRoute
   '/api/public/hooks/notificar-vencimentos-test': typeof ApiPublicHooksNotificarVencimentosTestRoute
@@ -533,6 +555,7 @@ export interface FileRoutesByTo {
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/registrar': typeof RegistrarRoute
   '/': typeof AuthenticatedIndexRoute
+  '/certificados': typeof AuthenticatedCertificadosCertificadosRoute
   '/documentos': typeof AuthenticatedDocumentosDocumentosRoute
   '/backlog': typeof AuthenticatedGestaoBacklogRoute
   '/dashboard': typeof AuthenticatedGestaoDashboardRoute
@@ -573,6 +596,7 @@ export interface FileRoutesByTo {
   '/toyota/painel-geral': typeof AuthenticatedToyotaToyotaPainelGeralRoute
   '/toyota/regras': typeof AuthenticatedToyotaToyotaRegrasRoute
   '/toyota/revisoes': typeof AuthenticatedToyotaToyotaRevisoesRouteWithChildren
+  '/api/public/cron/certificados-vencidos': typeof ApiPublicCronCertificadosVencidosRoute
   '/api/public/cron/verificar-notificacoes': typeof ApiPublicCronVerificarNotificacoesRoute
   '/api/public/hooks/notificar-vencimentos': typeof ApiPublicHooksNotificarVencimentosRoute
   '/api/public/hooks/notificar-vencimentos-test': typeof ApiPublicHooksNotificarVencimentosTestRoute
@@ -595,6 +619,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/registrar': typeof RegistrarRoute
+  '/_authenticated/_certificados': typeof AuthenticatedCertificadosRouteWithChildren
   '/_authenticated/_compras': typeof AuthenticatedComprasRouteWithChildren
   '/_authenticated/_documentos': typeof AuthenticatedDocumentosRouteWithChildren
   '/_authenticated/_estoque-matriz': typeof AuthenticatedEstoqueMatrizRouteWithChildren
@@ -604,6 +629,7 @@ export interface FileRoutesById {
   '/_authenticated/_rotina': typeof AuthenticatedRotinaRouteWithChildren
   '/_authenticated/_toyota': typeof AuthenticatedToyotaRouteWithChildren
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/_certificados/certificados': typeof AuthenticatedCertificadosCertificadosRoute
   '/_authenticated/_documentos/documentos': typeof AuthenticatedDocumentosDocumentosRoute
   '/_authenticated/_gestao/backlog': typeof AuthenticatedGestaoBacklogRoute
   '/_authenticated/_gestao/dashboard': typeof AuthenticatedGestaoDashboardRoute
@@ -644,6 +670,7 @@ export interface FileRoutesById {
   '/_authenticated/_toyota/toyota/painel-geral': typeof AuthenticatedToyotaToyotaPainelGeralRoute
   '/_authenticated/_toyota/toyota/regras': typeof AuthenticatedToyotaToyotaRegrasRoute
   '/_authenticated/_toyota/toyota/revisoes': typeof AuthenticatedToyotaToyotaRevisoesRouteWithChildren
+  '/api/public/cron/certificados-vencidos': typeof ApiPublicCronCertificadosVencidosRoute
   '/api/public/cron/verificar-notificacoes': typeof ApiPublicCronVerificarNotificacoesRoute
   '/api/public/hooks/notificar-vencimentos': typeof ApiPublicHooksNotificarVencimentosRoute
   '/api/public/hooks/notificar-vencimentos-test': typeof ApiPublicHooksNotificarVencimentosTestRoute
@@ -667,6 +694,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/recuperar-senha'
     | '/registrar'
+    | '/certificados'
     | '/documentos'
     | '/backlog'
     | '/dashboard'
@@ -707,6 +735,7 @@ export interface FileRouteTypes {
     | '/toyota/painel-geral'
     | '/toyota/regras'
     | '/toyota/revisoes'
+    | '/api/public/cron/certificados-vencidos'
     | '/api/public/cron/verificar-notificacoes'
     | '/api/public/hooks/notificar-vencimentos'
     | '/api/public/hooks/notificar-vencimentos-test'
@@ -728,6 +757,7 @@ export interface FileRouteTypes {
     | '/recuperar-senha'
     | '/registrar'
     | '/'
+    | '/certificados'
     | '/documentos'
     | '/backlog'
     | '/dashboard'
@@ -768,6 +798,7 @@ export interface FileRouteTypes {
     | '/toyota/painel-geral'
     | '/toyota/regras'
     | '/toyota/revisoes'
+    | '/api/public/cron/certificados-vencidos'
     | '/api/public/cron/verificar-notificacoes'
     | '/api/public/hooks/notificar-vencimentos'
     | '/api/public/hooks/notificar-vencimentos-test'
@@ -789,6 +820,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/recuperar-senha'
     | '/registrar'
+    | '/_authenticated/_certificados'
     | '/_authenticated/_compras'
     | '/_authenticated/_documentos'
     | '/_authenticated/_estoque-matriz'
@@ -798,6 +830,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_rotina'
     | '/_authenticated/_toyota'
     | '/_authenticated/'
+    | '/_authenticated/_certificados/certificados'
     | '/_authenticated/_documentos/documentos'
     | '/_authenticated/_gestao/backlog'
     | '/_authenticated/_gestao/dashboard'
@@ -838,6 +871,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_toyota/toyota/painel-geral'
     | '/_authenticated/_toyota/toyota/regras'
     | '/_authenticated/_toyota/toyota/revisoes'
+    | '/api/public/cron/certificados-vencidos'
     | '/api/public/cron/verificar-notificacoes'
     | '/api/public/hooks/notificar-vencimentos'
     | '/api/public/hooks/notificar-vencimentos-test'
@@ -860,6 +894,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   RegistrarRoute: typeof RegistrarRoute
+  ApiPublicCronCertificadosVencidosRoute: typeof ApiPublicCronCertificadosVencidosRoute
   ApiPublicCronVerificarNotificacoesRoute: typeof ApiPublicCronVerificarNotificacoesRoute
   ApiPublicHooksNotificarVencimentosRoute: typeof ApiPublicHooksNotificarVencimentosRoute
   ApiPublicHooksNotificarVencimentosTestRoute: typeof ApiPublicHooksNotificarVencimentosTestRoute
@@ -903,6 +938,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/_certificados': {
+      id: '/_authenticated/_certificados'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedCertificadosRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/_compras': {
@@ -960,6 +1002,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedToyotaRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/_certificados/certificados': {
+      id: '/_authenticated/_certificados/certificados'
+      path: '/certificados'
+      fullPath: '/certificados'
+      preLoaderRoute: typeof AuthenticatedCertificadosCertificadosRouteImport
+      parentRoute: typeof AuthenticatedCertificadosRoute
     }
     '/_authenticated/_documentos/documentos': {
       id: '/_authenticated/_documentos/documentos'
@@ -1276,6 +1325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedToyotaToyotaRevisoesRouteImport
       parentRoute: typeof AuthenticatedToyotaRoute
     }
+    '/api/public/cron/certificados-vencidos': {
+      id: '/api/public/cron/certificados-vencidos'
+      path: '/api/public/cron/certificados-vencidos'
+      fullPath: '/api/public/cron/certificados-vencidos'
+      preLoaderRoute: typeof ApiPublicCronCertificadosVencidosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/verificar-notificacoes': {
       id: '/api/public/cron/verificar-notificacoes'
       path: '/api/public/cron/verificar-notificacoes'
@@ -1348,6 +1404,21 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AuthenticatedCertificadosRouteChildren {
+  AuthenticatedCertificadosCertificadosRoute: typeof AuthenticatedCertificadosCertificadosRoute
+}
+
+const AuthenticatedCertificadosRouteChildren: AuthenticatedCertificadosRouteChildren =
+  {
+    AuthenticatedCertificadosCertificadosRoute:
+      AuthenticatedCertificadosCertificadosRoute,
+  }
+
+const AuthenticatedCertificadosRouteWithChildren =
+  AuthenticatedCertificadosRoute._addFileChildren(
+    AuthenticatedCertificadosRouteChildren,
+  )
 
 interface AuthenticatedComprasRouteChildren {
   AuthenticatedComprasComprasIdRoute: typeof AuthenticatedComprasComprasIdRoute
@@ -1573,6 +1644,7 @@ const AuthenticatedToyotaRouteWithChildren =
   AuthenticatedToyotaRoute._addFileChildren(AuthenticatedToyotaRouteChildren)
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedCertificadosRoute: typeof AuthenticatedCertificadosRouteWithChildren
   AuthenticatedComprasRoute: typeof AuthenticatedComprasRouteWithChildren
   AuthenticatedDocumentosRoute: typeof AuthenticatedDocumentosRouteWithChildren
   AuthenticatedEstoqueMatrizRoute: typeof AuthenticatedEstoqueMatrizRouteWithChildren
@@ -1586,6 +1658,7 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedCertificadosRoute: AuthenticatedCertificadosRouteWithChildren,
   AuthenticatedComprasRoute: AuthenticatedComprasRouteWithChildren,
   AuthenticatedDocumentosRoute: AuthenticatedDocumentosRouteWithChildren,
   AuthenticatedEstoqueMatrizRoute: AuthenticatedEstoqueMatrizRouteWithChildren,
@@ -1608,6 +1681,8 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   RegistrarRoute: RegistrarRoute,
+  ApiPublicCronCertificadosVencidosRoute:
+    ApiPublicCronCertificadosVencidosRoute,
   ApiPublicCronVerificarNotificacoesRoute:
     ApiPublicCronVerificarNotificacoesRoute,
   ApiPublicHooksNotificarVencimentosRoute:

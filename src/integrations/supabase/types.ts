@@ -14,6 +14,59 @@ export type Database = {
   }
   public: {
     Tables: {
+      certificados_config: {
+        Row: {
+          email_notificacao: string | null
+          id: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          email_notificacao?: string | null
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          email_notificacao?: string | null
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      certificados_digitais: {
+        Row: {
+          ativo: boolean
+          cnpj: string
+          created_at: string
+          data_vencimento: string
+          id: string
+          loja: string
+          ultima_notificacao_em: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          cnpj: string
+          created_at?: string
+          data_vencimento: string
+          id?: string
+          loja: string
+          ultima_notificacao_em?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          cnpj?: string
+          created_at?: string
+          data_vencimento?: string
+          id?: string
+          loja?: string
+          ultima_notificacao_em?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       compras_cadastros: {
         Row: {
           ativo: boolean

@@ -31,6 +31,7 @@ import {
   Camera,
   Repeat,
   AlertTriangle,
+  KeyRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -95,6 +96,8 @@ export interface ModuleDef {
   /** Tailwind gradient used by the portal card */
   gradient?: string;
   iconBg?: string;
+  /** Módulo restrito a administradores, mesmo quando liberado na lista do usuário. */
+  adminOnly?: boolean;
 }
 
 export const MODULES: ModuleDef[] = [
@@ -287,6 +290,18 @@ export const MODULES: ModuleDef[] = [
       { to: "/repasse/configuracoes", label: "Configurações", icon: Settings },
     ],
   },
+  {
+    id: "certificados-digitais",
+    label: "Certificados digitais",
+    description: "Vencimento dos certificados digitais por loja, com aviso diário por e-mail.",
+    icon: KeyRound,
+    href: "/certificados",
+    requiredModule: "certificados-digitais",
+    adminOnly: true,
+    gradient: "from-amber-500/15 to-orange-700/15",
+    iconBg: "from-amber-500 to-orange-700",
+    navItems: [{ to: "/certificados", label: "Certificados", icon: KeyRound }],
+  },
 ];
 
 /** All routes owned by registered modules (entry + sidebar nav items). */
@@ -320,6 +335,7 @@ export function findModuleByPath(pathname: string): ModuleDef | undefined {
  * - Otherwise, admins bypass and see everything; regular users see nothing.
  */
 export function userCanAccess(mod: ModuleDef, isAdmin: boolean, userModules: string[]): boolean {
+  if (mod.adminOnly && !isAdmin) return false;
   if (userModules && userModules.length > 0) {
     return userModules.includes(mod.requiredModule);
   }

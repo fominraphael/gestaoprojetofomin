@@ -822,7 +822,7 @@ export function AdminUsuariosPage() {
       existingUsers.map((u) => [u.username.toLowerCase().trim(), u]),
     );
 
-    const MODULE_IDS = ["gestao", "documentos", "toyota", "compras", "rotina", "estoque-matriz", "preparacao-anuncios", "gestao-repasse"];
+    const MODULE_IDS = ["gestao", "documentos", "toyota", "compras", "rotina", "estoque-matriz", "preparacao-anuncios", "gestao-repasse", "certificados-digitais"];
 
     const results = { created: 0, updated: 0, failed: 0, errors: [] as string[] };
 
@@ -859,6 +859,7 @@ export function AdminUsuariosPage() {
         rotina: ["rotina", "routine", "tarefas", "gestão de rotina"],
         "preparacao-anuncios": ["preparacao", "preparação", "pendências preparação", "anuncios"],
         "gestao-repasse": ["repasse", "gestão repasse", "gestao repasse", "gestao-repasse"],
+        "certificados-digitais": ["certificados", "certificados digitais", "certificados-digitais"],
         "estoque-matriz": ["estoque matriz", "analise de estoque", "análise de estoque", "estoque-matriz", "estoque_matriz"],
       };
       for (const [modId, aliases] of Object.entries(moduleAliases)) {
@@ -1428,6 +1429,7 @@ export function AdminUsuariosPage() {
                         { key: "estoque-matriz", label: "Análise de Estoque - Matriz" },
                         { key: "preparacao-anuncios", label: "Pendências Preparação/Anúncios" },
                         { key: "gestao-repasse", label: "Gestão de Estoque REPASSE" },
+                        { key: "certificados-digitais", label: "Certificados digitais (só administradores)" },
                       ].map(({ key, label }) => (
                         <label
                           key={key}
@@ -1739,6 +1741,7 @@ export function AdminUsuariosPage() {
                           { key: "estoque-matriz", label: "Análise de Estoque - Matriz" },
                         { key: "preparacao-anuncios", label: "Pendências Preparação/Anúncios" },
                         { key: "gestao-repasse", label: "Gestão de Estoque REPASSE" },
+                        { key: "certificados-digitais", label: "Certificados digitais (só administradores)" },
                         ].map(({ key, label }) => (
                           <label
                             key={key}
@@ -2219,6 +2222,7 @@ export function AdminUsuariosPage() {
                     { id: "estoque-matriz", label: "Análise de Estoque - Matriz" },
                     { id: "preparacao-anuncios", label: "Pendências Preparação/Anúncios" },
                         { id: "gestao-repasse", label: "Gestão de Estoque REPASSE" },
+                        { id: "certificados-digitais", label: "Certificados digitais (só administradores)" },
                   ].map((mod) => (
                     <label
                       key={mod.id}
