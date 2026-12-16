@@ -61,17 +61,43 @@ function profileToUsuario(p: any, role: "admin" | "user"): UsuarioSistema {
 // ============================================================
 // USUÁRIOS — agora ancorado em profiles + user_roles + auth
 // ============================================================
+const USUARIOS_PAGE_SIZE = 1000;
+
+async function carregarTodasPaginas<T>(
+  buscarPagina: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const todos: T[] = [];
+  for (let from = 0; ; from += USUARIOS_PAGE_SIZE) {
+    const { data, error } = await buscarPagina(from, from + USUARIOS_PAGE_SIZE - 1);
+    if (error) throw error;
+    const lote = data ?? [];
+    todos.push(...lote);
+    if (lote.length < USUARIOS_PAGE_SIZE) break;
+  }
+  return todos;
+}
+
 export async function obterUsuarios(): Promise<UsuarioSistema[]> {
-  const [{ data: profiles, error: pErr }, { data: roles, error: rErr }] = await Promise.all([
-    supabase.from("profiles").select("*").order("created_at", { ascending: false }),
-    supabase.from("user_roles").select("user_id, role"),
+  const [profiles, adminRoles] = await Promise.all([
+    carregarTodasPaginas((from, to) =>
+      supabase
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+    ),
+    carregarTodasPaginas((from, to) =>
+      supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "admin")
+        .order("user_id", { ascending: true })
+        .range(from, to),
+    ),
   ]);
-  if (pErr) throw pErr;
-  if (rErr) throw rErr;
-  const adminSet = new Set(
-    (roles ?? []).filter((r: any) => r.role === "admin").map((r: any) => r.user_id),
-  );
-  return ((profiles as any[]) ?? []).map((p) =>
+  const adminSet = new Set(adminRoles.map((r) => r.user_id));
+  return profiles.map((p) =>
     profileToUsuario(p, adminSet.has(p.id) ? "admin" : "user"),
   );
 }

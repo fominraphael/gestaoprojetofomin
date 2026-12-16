@@ -1967,6 +1967,8 @@ export function AdminUsuariosPage() {
                       const q = userSearch.toLowerCase();
                       return (
                         u.username?.toLowerCase().includes(q) ||
+                        u.nome_fantasia?.toLowerCase().includes(q) ||
+                        u.email_recuperacao?.toLowerCase().includes(q) ||
                         u.tipo_usuario?.toLowerCase().includes(q) ||
                         u.cnpj?.toLowerCase().includes(q) ||
                         u.status?.toLowerCase().includes(q) ||
